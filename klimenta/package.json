@@ -1,0 +1,9 @@
+{
+  "name": "klimenta-excursion",
+  "private": true,
+  "description": "Аудиоэкскурсия у храма священномученика Климента, папы Римского, в Замоскворечье (статический сайт, подпапка /klimenta/). Зависимостей нет.",
+  "scripts": {
+    "test": "node --test tests/nav-core.test.js tests/static.test.js",
+    "check": "node --check js/app.js && node --check js/nav-core.js && node --check sw.js"
+  }
+}

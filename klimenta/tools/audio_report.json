@@ -1,0 +1,37 @@
+{
+ "01-ostrozhek": {
+  "seconds": 147.2,
+  "bytes": 1766757,
+  "paragraphs": 6
+ },
+ "02-pyatiglavie": {
+  "seconds": 174.1,
+  "bytes": 2089317,
+  "paragraphs": 7
+ },
+ "03-ograda": {
+  "seconds": 118.1,
+  "bytes": 1417239,
+  "paragraphs": 6
+ },
+ "04-ikonostas": {
+  "seconds": 162.0,
+  "bytes": 1944808,
+  "paragraphs": 7
+ },
+ "05-kolokolnya": {
+  "seconds": 154.5,
+  "bytes": 1854215,
+  "paragraphs": 7
+ },
+ "06-xix-vek": {
+  "seconds": 157.8,
+  "bytes": 1894339,
+  "paragraphs": 7
+ },
+ "07-xx-vek": {
+  "seconds": 146.9,
+  "bytes": 1763309,
+  "paragraphs": 5
+ }
+}
