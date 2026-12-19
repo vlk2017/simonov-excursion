@@ -102,12 +102,17 @@ test("права на фото: у каждого автор, год, лицен
   assert.ok(pts[7].photos[0].modern, "современный снимок башни помечен как современный");
 });
 
-test("первый кадр каждой точки: современное фото со шторкой старого, либо честная плашка без шторки", () => {
+test("первый кадр каждой точки: современное фото со шторкой старого, отдельный архивный кадр или честная плашка", () => {
   for (const p of pts) {
     const ph0 = p.photos[0];
     if (ph0.now) {
       assert.ok(!ph0.modern && !p.heroNow, p.id + ": шторка и плашка вместе");
       assert.ok(ph0.now.src && ph0.now.year && ph0.now.author && ph0.now.license && ph0.now.note, p.id + ": у современного кадра нет подписи");
+    } else if (p.id === "sobor") {
+      assert.equal(p.heroNow, undefined);
+      assert.match(ph0.src, /naidenov-1882-sobor/);
+      assert.ok(p.photos.some(ph => ph.modern && ph.src === "img/now/uspensky-2015.jpg"));
+      assert.match(p.scene.then, /без шторки/);
     } else {
       assert.ok(p.heroNow && p.heroNow.src && p.heroNow.missingThen, p.id + ": нет ни пары, ни честной плашки");
       assert.ok(["vhod", "voskresenskaya", "palaty", "prikaz", "bashnya"].includes(p.id), p.id + ": плашка без шторки только там, где старого снимка нет");
@@ -131,10 +136,17 @@ test("видео: нет встроенных превью и нет выдум�
   assert.ok(exists("docs/PHOTO_AUDIT.md"));
 });
 
-test("пары «тогда — сейчас»: не меньше трёх точек со шторкой, остальные с плашкой", () => {
+test("пары «тогда — сейчас»: ровно две точки со шторкой и точная датировка", () => {
   const pairs = pts.filter(p => p.photos[0].now);
-  assert.ok(pairs.length >= 3, "пар: " + pairs.length);
-  assert.equal(pairs.length + pts.filter(p => p.heroNow).length, 8);
+  assert.deepEqual(pairs.map(p => p.id), ["teremok", "svyatye-vorota"]);
+  assert.equal(pts.filter(p => p.heroNow).length, 5);
+  assert.equal(pairs[1].photos[0].year, "Дата съёмки неизвестна");
+  assert.ok(pairs[1].scene.sources.some(x => x.url === "https://www.loc.gov/pictures/item/2017660320/"));
+  for (const n of [1, 7, 8]) {
+    const p = pts[n - 1];
+    assert.match(p.scene.where, /Маршрут проходит снаружи/);
+    assert.doesNotMatch(read(p.script) + read(p.ttsScript), /открыт ежедневно|служат каждый день/);
+  }
 });
 
 test("точки не ближе 25 м друг к другу (радиус 22 м не перекрывается)", () => {
