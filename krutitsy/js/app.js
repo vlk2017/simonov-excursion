@@ -64,6 +64,60 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { console.w
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { console.warn("localStorage", e); } }
 function saveVisited() { lsSet("krutitsy-visited", JSON.stringify(state.visited)); }
 
+const RESUME_KEY = "krutitsy-resume-v1";
+const RESUME_INTERVAL = 5;
+let checkpoint = null;
+
+function readCheckpoint(raw, points, visited) {
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved.id !== "string" || visited[saved.id] ||
+        !points.some(p => p.id === saved.id) || !Number.isFinite(saved.seconds) || saved.seconds < 0) return null;
+    return { id: saved.id, seconds: Math.floor(saved.seconds) };
+  } catch { return null; }
+}
+
+function capPosition(seconds, duration) {
+  if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0) return 0;
+  // Не запускаем запись с самого конца, если длительность файла изменилась.
+  return Math.min(Math.floor(seconds), Math.max(0, Math.floor(duration) - 1));
+}
+
+function updateResumeButton() {
+  const button = $("#btn-resume");
+  const point = checkpoint && !state.visited[checkpoint.id] && state.data.points.find(p => p.id === checkpoint.id);
+  if (!button) return;
+  button.classList.toggle("hidden", !point);
+  const start = $("#btn-start");
+  start.textContent = point ? "По порядку" : "Начать прогулку";
+  start.classList.toggle("btn-primary", !point);
+  start.classList.toggle("archive-launch", !!point);
+  if (point) {
+    button.textContent = "Продолжить: остановка " + point.num;
+    button.setAttribute("aria-label", button.textContent + ", " + point.title);
+  }
+}
+
+function rememberPosition(id, seconds) {
+  if (!id || state.visited[id] || !Number.isFinite(seconds) || seconds < 0) return;
+  const next = { id, seconds: Math.floor(seconds) };
+  if (checkpoint && checkpoint.id === id && checkpoint.seconds === next.seconds) return;
+  const moved = !checkpoint || checkpoint.id !== id;
+  checkpoint = next;
+  lsSet(RESUME_KEY, JSON.stringify(checkpoint));
+  if (moved) updateResumeButton();
+}
+
+function savePlayback(force = false) {
+  const audio = $("#player");
+  if (narr.tts || narr.seekTo || !state.currentId || state.visited[state.currentId] ||
+      audio.readyState < 1 || audio.ended || audio.seeking || !audio.getAttribute("src")) return;
+  const seconds = capPosition(audio.currentTime, audio.duration);
+  if (force || (checkpoint?.id === state.currentId ? Math.abs(checkpoint.seconds - seconds) : seconds) >= RESUME_INTERVAL) {
+    rememberPosition(state.currentId, seconds);
+  }
+}
+
 function showScreen(id) {
   $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
 }
@@ -354,6 +408,7 @@ function markVisited(id) {
   if (state.routeTargetId === id) clearPedestrianRoute();
   state.visited[id] = true;
   saveVisited();
+  if (checkpoint?.id === id) { checkpoint = null; lsDel(RESUME_KEY); updateResumeButton(); }
   renderList();
   updateNavigator();
   toast("Остановка отмечена. Маршрут обновлён.");
@@ -554,7 +609,7 @@ function galleryItems(p) {
 
 /* ---------- Рассказ: основной источник — интернет (HeyGen), запасной — локальный файл в репозитории ---------- */
 const AUDIO_START_TIMEOUT_MS = 8000;
-const narr = { sources: [], idx: 0, wantPlay: false, timer: null, failed: false };
+const narr = { sources: [], idx: 0, wantPlay: false, timer: null, failed: false, seekTo: 0 };
 
 
 /* ---------- Временный голос ----------
@@ -653,7 +708,7 @@ function narrationSources(p) {
   const list = [loc, ext];   // свой файл с сайта надёжнее на iPhone; HeyGen — запасной
   return list.filter(Boolean).filter((u, i, a) => a.indexOf(u) === i);
 }
-function loadNarration(p) {
+function loadNarration(p, seconds = 0) {
   const audio = $("#player");
   clearTimeout(narr.timer);
   narr.sources = narrationSources(p);
@@ -661,6 +716,7 @@ function loadNarration(p) {
   narr.wantPlay = false;
   narr.failed = false;
   narr.tts = !narr.sources.length;
+  narr.seekTo = narr.tts ? 0 : seconds;
   $("#tts-note").classList.toggle("hidden", !narr.tts);
   audio.classList.toggle("hidden", narr.tts);
   ttsp.stop();
@@ -672,20 +728,21 @@ function loadNarration(p) {
   }
   audio.src = narr.sources[0];
   audio.load();
+  if (narr.seekTo > 0) { try { audio.currentTime = narr.seekTo; } catch {} }
   audio.playbackRate = state.rate;
 }
-/* Следующий источник; true, если переключились. Позицию не сохраняем: ошибка случается в начале загрузки. */
+/* Следующий источник; true, если переключились. Позиция сохраняется и при смене файла. */
 function switchNarrationSource(reason) {
   const audio = $("#player");
   if (narr.idx + 1 >= narr.sources.length) return false;
   const want = narr.wantPlay;
   narr.idx++;
   console.warn("Рассказ: переключаюсь на запасной источник —", reason, narr.sources[narr.idx]);
-  const t = audio.currentTime;
+  narr.seekTo = narr.seekTo || audio.currentTime;
   audio.src = narr.sources[narr.idx];
   audio.load();
   audio.playbackRate = state.rate;
-  if (t > 1) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t; } catch {} }, { once: true });
+  if (narr.seekTo > 0) { try { audio.currentTime = narr.seekTo; } catch {} }
   narr.wantPlay = want;
   if (want) audio.play().catch(() => {});
   armStartWatchdog();
@@ -695,9 +752,10 @@ function switchNarrationSource(reason) {
 function armStartWatchdog() {
   clearTimeout(narr.timer);
   if (!narr.wantPlay || narr.idx + 1 >= narr.sources.length) return;
+  const a = $("#player");
+  const at = a.currentTime;
   narr.timer = setTimeout(() => {
-    const a = $("#player");
-    if (narr.wantPlay && a.currentTime === 0) switchNarrationSource("нет звука за " + AUDIO_START_TIMEOUT_MS + " мс");
+    if (narr.wantPlay && Math.abs(a.currentTime - at) < .1) switchNarrationSource("нет звука за " + AUDIO_START_TIMEOUT_MS + " мс");
   }, AUDIO_START_TIMEOUT_MS);
 }
 function startNarration() {
@@ -720,9 +778,12 @@ function onNarrationError() {
   toast("Рассказ не загрузился. Проверьте интернет или скачайте рассказы для офлайна.");
 }
 
-function openPoint(id, play) {
+function openPoint(id, play, options = {}) {
   const p = state.data.points.find(x => x.id === id);
   if (!p) return;
+  if (state.currentId) savePlayback(true);
+  const position = options.resume !== false && !state.visited[id] && checkpoint?.id === id ? checkpoint.seconds : 0;
+  if (options.remember !== false) rememberPosition(id, position);
   state.currentId = id;
   $("#btn-done").textContent = state.visited[id] ? "Остановка пройдена ✓" : "Отметить остановку пройденной";
   $("#btn-done").disabled = !!state.visited[id];
@@ -730,6 +791,7 @@ function openPoint(id, play) {
   showScreen("screen-point");
   window.scrollTo(0, 0);
   $("#point-title").textContent = p.title;
+  if (options.focus !== false) $("#point-title").focus({ preventScroll: true });
   $("#point-num-label").textContent = `Точка ${p.num} из ${state.data.points.length}`;
   $("#point-short").textContent = p.summary || p.short;
   $("#point-dir").textContent = p.dir || "";
@@ -767,7 +829,7 @@ function openPoint(id, play) {
     $("#film-links").textContent = "";
   }
 
-  loadNarration(p);
+  loadNarration(p, position);
   updatePointNav();
   state.approachAngle = null;
   updateApproach();
@@ -1260,6 +1322,7 @@ function showPathToCurrent() {
   buildWalkingRoute(true);
 }
 function stopNarrationNow() {
+  savePlayback(true);
   const a = $("#player");
   clearTimeout(narr.timer);
   narr.wantPlay = false;
@@ -1667,7 +1730,7 @@ function applyHash() {
   else if (h.startsWith("point=")) {
     startTour({ askGps: false });
     const [id, ph] = h.slice(6).split(":");
-    openPoint(id, false);
+    openPoint(id, false, { remember: false, focus: false });
     if (ph) selectPhoto(Number(ph) || 0);
   }
 }
@@ -1801,6 +1864,8 @@ async function main() {
   state.rate = 1;
   state.arriveOn = lsGet("krutitsy-arrive") !== "0";
   try { state.visited = JSON.parse(lsGet("krutitsy-visited") || "{}") || {}; } catch { state.visited = {}; }
+  checkpoint = readCheckpoint(lsGet(RESUME_KEY), state.data.points, state.visited);
+  updateResumeButton();
   $("#opt-arrive").checked = state.arriveOn;
   // The cover title and editorial introduction are intentionally composed in index.html.
   // Keep them static so the historical opening layout is not flattened by data binding.
@@ -1810,11 +1875,28 @@ async function main() {
   renderList();
   applyHash();
 
-  // «Начать»: открываем рассказ текущей остановки и сразу запускаем звук в этом же нажатии (требование iOS)
+  // Звук запускается только в обработчике явного нажатия (в том числе на iOS).
+  const showStops = () => {
+    startTour({ askGps: false });
+    $("#stops-title").focus({ preventScroll: true });
+    $("#stops-title").scrollIntoView();
+  };
   $("#btn-start").addEventListener("click", () => {
-    startTour();
     const i = nextUnvisitedIndex();
-    if (i >= 0) { openPoint(state.data.points[i].id, true); }
+    if (i < 0) { showStops(); return; }
+    startTour();
+    openPoint(state.data.points[i].id, true, { resume: false });
+  });
+  $("#btn-resume").addEventListener("click", () => {
+    if (!checkpoint || state.visited[checkpoint.id]) { showStops(); return; }
+    startTour({ askGps: false });
+    openPoint(checkpoint.id, true);
+  });
+  $("#btn-stops").addEventListener("click", showStops);
+  $("#btn-cover").addEventListener("click", () => {
+    showScreen("screen-cover");
+    $("#btn-start").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   });
   $("#nav-route").addEventListener("click", focusNextOnMap);
   $("#map-my-location").addEventListener("click", () => {
@@ -1846,6 +1928,7 @@ async function main() {
       state.navPref = null;
       state.visited[p.id] = true;
       saveVisited();
+      if (checkpoint?.id === p.id) { checkpoint = null; lsDel(RESUME_KEY); updateResumeButton(); }
       renderList();
       updateNavigator();
       toast("Точка пропущена. Показали следующую.");
@@ -1927,7 +2010,23 @@ async function main() {
     el.addEventListener("ended", () => { if (mine()) onEnded(); });
   }
   $("#player").addEventListener("error", onNarrationError);
-  $("#player").addEventListener("loadedmetadata", () => { $("#player").playbackRate = state.rate; });
+  const player = $("#player");
+  player.addEventListener("loadedmetadata", () => {
+    player.playbackRate = state.rate;
+    if (narr.seekTo > 0) {
+      const t = capPosition(narr.seekTo, player.duration);
+      try { player.currentTime = t; } catch {}
+      narr.seekTo = 0;
+    }
+    setPlayLabel();
+  });
+  player.addEventListener("timeupdate", () => savePlayback());
+  player.addEventListener("pause", () => savePlayback(true));
+  player.addEventListener("seeked", () => savePlayback(true));
+  window.addEventListener("pagehide", () => savePlayback(true));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") savePlayback(true);
+  });
   if (!audioFiles().length) {
     $(".offline-audio").classList.add("hidden");
     $("#offline-audio-none").classList.remove("hidden");
