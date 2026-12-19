@@ -44,6 +44,46 @@ def inspect_link(value):
             raise ValueError(f"Missing anchor: {value}")
 
 
+def visit_information(row):
+    info = row.get("visit")
+    if info is None:
+        return ""
+    minutes, short = info["audio_minutes"], info["highlights_minutes"]
+    if type(minutes) is not int or type(short) is not int or not 1 <= short <= minutes <= 240:
+        raise ValueError("Invalid listening times")
+    official = urlsplit(info["official"])
+    if official.scheme != "https" or not official.hostname or official.username or official.password:
+        raise ValueError("Visit information requires official HTTPS URL")
+    base = urlsplit(row["route"])
+    if base.fragment or not base.path.endswith("/"):
+        raise ValueError("Point links require a route directory")
+    folder = (ROOT / base.path).resolve()
+    index = json.loads((folder / "data/points.json").read_text(encoding="utf-8"))
+    known = {stop["id"] for stop in index["points"]}
+    picks, seen = [], set()
+    for stop in info["highlights"]:
+        key, label = stop["id"], stop["label"]
+        if key not in known or key in seen or not SLUG.fullmatch(key):
+            raise ValueError(f"Unknown, invalid or repeated stop: {key}")
+        seen.add(key)
+        href = escape("../" + base.path + "#point=" + key, quote=True)
+        picks.append(f'<li><a href="{href}">{escape(label)}</a></li>')
+    if not picks:
+        raise ValueError("Missing selected point links")
+    link = escape(official.geturl(), quote=True)
+    label = "истории" if len(picks) in (2, 3, 4) else "историй" if len(picks) > 1 else "история"
+    return (
+        f'<p class="route-facts">Около {minutes} мин аудио <span>·</span> Время на переходы отдельно</p>'
+        '<section class="visit-guide"><h3>Перед выходом</h3>'
+        f'<p>{escape(info["summary"])} '
+        f'<a href="{link}">Проверьте доступ и расписание у подворья ↗</a></p>'
+        '<p>Если связь слабая, заранее откройте маршрут и проверьте, что пакет сохранился.</p></section>'
+        '<section class="quick-guide"><h3>Послушать главное</h3>'
+        f'<p class="muted">{len(picks)} {label}, около {short} мин аудио. Это подборка, не отдельный пеший маршрут.</p>'
+        f'<ul class="links quick-links">{"".join(picks)}</ul></section>'
+    )
+
+
 def render(doc):
     if doc.get("version") != 1 or not isinstance(doc.get("routes"), list):
         raise ValueError("Expected catalogue manifest version 1")
@@ -79,7 +119,7 @@ def render(doc):
                 '<p class="eyebrow">ОТКРЫТЫЙ МАРШРУТ</p>'
                 f'<h2 id="{slug}">{title}</h2><p class="muted">{escape(row["address"])}</p>'
                 f'<p>{count} {end}. {escape(row["description"])}</p>'
-                f'<ul class="links">{"".join(links)}</ul></section>'
+                f'<ul class="links">{"".join(links)}</ul>{visit_information(row)}</section>'
             )
         elif stage in {"review", "queued"}:
             label = "На проверке" if stage == "review" else "Запланировано"
