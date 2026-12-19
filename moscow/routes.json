@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "slug": "krutitsy",
+      "stage": "live",
+      "title": "Крутицкое подворье",
+      "route": "krutitsy/",
+      "address": "Крутицкая улица, 17 · Москва",
+      "stops": 8,
+      "description": "От въезда и изразцового теремка до собора и башни ограды. Можно идти по маршруту или знакомиться с архивом отдельно.",
+      "archive": "krutitsy/archive.html#compare",
+      "film": "krutitsy/archive.html#film"
+    },
+    {
+      "slug": "klimenta",
+      "stage": "review",
+      "title": "Храм Климента в Замоскворечье",
+      "route": "klimenta/",
+      "address": "Климентовский переулок, 7 · Москва",
+      "stops": 7,
+      "remaining": "Проверяем полное прослушивание, мобильное прохождение и пригодность архивных материалов для выпуска."
+    },
+    {
+      "slug": "simonov",
+      "stage": "queued",
+      "title": "Симонов монастырь",
+      "route": "./"
+    },
+    {
+      "slug": "ordynka",
+      "stage": "queued",
+      "title": "Храм иконы «Всех скорбящих Радость» на Ордынке",
+      "route": "ordynka/"
+    }
+  ]
+}
