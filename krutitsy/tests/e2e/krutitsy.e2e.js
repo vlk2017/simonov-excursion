@@ -65,6 +65,9 @@ async function open(browser, { geo, offline, strip } = {}) {
     await sleep(6000);   // тост про офлайн уходит
     await page.screenshot({ path: path.join(SHOT_DIR, "krutitsy_cover_390.png") });
     await page.evaluate(() => { window.__delay = 400; });
+    await tap(page, "#btn-stops");
+    await tap(page, "#btn-gps");
+    await tap(page, "#btn-cover");
     await tap(page, "#btn-start");
     await sleep(1500);
     let s = await info(page);
@@ -192,6 +195,9 @@ async function open(browser, { geo, offline, strip } = {}) {
   /* ---- сценарий 4: точка далеко — плашка и подсказка пути ---- */
   {
     const { ctx, page } = await open(browser, { geo: { latitude: P1.lat - 120 * M, longitude: P1.lon, accuracy: 8 } });
+    await tap(page, "#btn-stops");
+    await tap(page, "#btn-gps");
+    await tap(page, "#btn-cover");
     await tap(page, "#btn-start");
     await page.waitForFunction(() => /Подойдите к точке · /.test(document.querySelector("#approach-title").textContent), { timeout: 12000 }).catch(() => {});
     const t = await page.evaluate(() => document.querySelector("#approach-title").textContent);

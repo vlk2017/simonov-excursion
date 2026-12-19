@@ -75,3 +75,12 @@ test("конец рассказа не сохраняет позицию око�
   assert.equal(storage.has("krutitsy-resume-v1"), false);
   assert.equal(run('nextUnvisitedIndex()'), 0);
 });
+
+test("открытие прогулки не запрашивает геолокацию", () => {
+  const { run } = app();
+  run(`
+    showScreen = () => {}; updateNavigator = () => {}; initMap = () => {}; renderList = () => {};
+    enableGps = () => { throw Error("неожиданный запрос GPS"); };
+    startTour();
+  `);
+});
