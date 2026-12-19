@@ -176,7 +176,7 @@ test("тексты рассказов: 1,5–3 минуты, без цифр в 
   }
 });
 
-test("конец рассказа отмечает остановку, следующий сам не включается; плеер сразу под фото", () => {
+test("конец рассказа отмечает остановку, следующий сам не включается; плеер перед фото", () => {
   const m = app.match(/const onEnded = \(\) => \{[\s\S]*?\n  \};/);
   assert.ok(m);
   assert.match(m[0], /markVisited\(id\)/);
@@ -184,7 +184,8 @@ test("конец рассказа отмечает остановку, след�
   assert.match(m[0], /nextUnvisitedIndex\(\)/);
   assert.match(app, /ttsp\.addEventListener|for \(const el of \[\$\("#player"\), ttsp\]\)/);
   const iHero = html.indexOf('id="hero"'), iAudio = html.indexOf('id="player"'), iText = html.indexOf('id="script-text"');
-  assert.ok(iHero < iAudio && iAudio < iText);
+  const iTitle = html.indexOf('id="point-title"');
+  assert.ok(iTitle < iAudio && iAudio < iHero && iHero < iText);
 });
 
 test("все возможности Симонова на месте: навигация, плашка, камера, рефото, карусель, офлайн", () => {

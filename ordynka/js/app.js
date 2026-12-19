@@ -112,6 +112,7 @@ function updateNavigator() {
   const done = points.filter(p => state.visited[p.id]).length;
   $("#nav-progress").textContent = `Пройдено ${done} из ${points.length}`;
   const nextIndex = navTargetIndex();
+  $("#nav-next").disabled = nextIndex < 0;
   if (nextIndex < 0) {
     $("#nav-step").textContent = "✓";
     $("#nav-title").textContent = "Маршрут завершён";
@@ -141,7 +142,7 @@ function updateNavigator() {
         ? `До точки примерно ${fmtDist(d)} по прямой. GPS неточен (±${accuracy} м).`
         : d <= 20 ? "Вы рядом с остановкой. Найдите безопасное место и осмотритесь."
         : `До точки ${fmtDist(d)} по прямой · ${dirName(bearingTo(state.pos.lat, state.pos.lon, p.lat, p.lon))}`;
-  $("#nav-open").textContent = "Рассказ об остановке";
+  $("#nav-open").textContent = "Открыть остановку";
   $("#nav-note").textContent = p.scene?.where || p.dir || "На месте откройте исторический вид и сравните его с тем, что перед вами.";
   const origin = state.pos ? state.pos.lat + "," + state.pos.lon : "";
   const url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(p.lat + "," + p.lon) + "&travelmode=walking" + (origin ? "&origin=" + encodeURIComponent(origin) : "");
@@ -770,7 +771,7 @@ function onFilmTime(event) {
   $("#film-status").textContent = "Конец выбранного отрывка. Можно закрыть видео и продолжить прогулку.";
 }
 
-function openPoint(id, play) {
+function openPoint(id, play, options = {}) {
   const p = state.data.points.find(x => x.id === id);
   if (!p) return;
   closeFilmClip();
@@ -781,6 +782,7 @@ function openPoint(id, play) {
   showScreen("screen-point");
   window.scrollTo(0, 0);
   $("#point-title").textContent = p.title;
+  if (options.focus !== false) $("#point-title").focus({ preventScroll: true });
   $("#point-num-label").textContent = `Точка ${p.num} из ${state.data.points.length}`;
   $("#point-short").textContent = p.summary || p.short;
   $("#point-dir").textContent = p.dir || "";
@@ -829,10 +831,18 @@ function openPoint(id, play) {
 
   // narration text
   const tb = $("#script-text");
-  tb.textContent = "…";
-  fetch(p.script).then(r => r.text()).then(t => {
+  $("#text-box").open = false;
+  tb.textContent = "Загружаем текст…";
+  const request = ++openPoint.scriptRequest;
+  fetch(p.script).then(r => {
+    if (!r.ok) throw new Error("Script unavailable");
+    return r.text();
+  }).then(t => {
+    if (request !== openPoint.scriptRequest) return;
     tb.innerHTML = t.trim().split(/\n\s*\n/).map(x => `<p>${esc(x.trim())}</p>`).join("");
-  }).catch(() => { tb.textContent = "Текст не загрузился."; });
+  }).catch(() => {
+    if (request === openPoint.scriptRequest) tb.textContent = "Текст не загрузился. Перейдите к списку и откройте остановку ещё раз.";
+  });
 
   // modern context photo (no exact pair)
   const nc = $("#now-context");
@@ -844,6 +854,8 @@ function openPoint(id, play) {
 
   selectPhoto(0);
 }
+
+openPoint.scriptRequest = 0;
 
 /* ---------- Карусель архивных фото в рамке сверху (при включённой камере скрыта: там живая накладка) ---------- */
 /* Первый кадр точки: современное фото + шторка со старым (открыта пополам). Дальше — архивные снимки. */
@@ -1247,8 +1259,6 @@ function updatePointNav() {
   if (i < 0) return;
   const prev = pts[i - 1], next = pts[i + 1];
   const ended = !!pl().ended;
-  $("#btn-approach-path").addEventListener("click", showPathToCurrent);
-  setInterval(() => { if (state.currentId) updateApproach(); }, 5000);   // устаревший GPS → нейтральный текст
   $$(".js-prev").forEach(b => {
     b.classList.toggle("hidden", !prev);
     b.disabled = !prev;
@@ -1295,7 +1305,7 @@ function updateApproach() {
     title.textContent = `Вы рядом с точкой · ${fmtDist(st.distance)}`;
     sub.textContent = "Ждём более точный GPS. Рассказ можно начать уже сейчас.";
   } else {
-    title.textContent = "Подойдите к точке и начните рассказ";
+    title.textContent = "Включайте рассказ, когда будете готовы";
   }
 }
 function showPathToCurrent() {
@@ -1321,35 +1331,41 @@ function stopNarrationNow() {
 function gotoNeighbor(step) {
   const pts = state.data.points;
   const i = pts.findIndex(p => p.id === state.currentId);
-  if (i < 0) return;
+  if (i < 0 || i + step < 0) return;
   stopNarrationNow();
   stopCamera();
-  const j = i + step;
-  if (j < 0) return;
-  if (j >= pts.length) {   // последняя точка: завершаем прогулку, показываем экран маршрута
+  const next = pts[i + step];
+  if (!next) {
     state.navPref = null;
-    state.currentId = null;
-    showScreen("screen-tour");
-    updateNavigator();
-    setTimeout(() => state.map && state.map.invalidateSize(), 200);
-    const done = pts.filter(p => state.visited[p.id]).length;
-    toast(done === pts.length ? "Прогулка завершена. Спасибо!" : `Прогулка завершена. Пройдено ${done} из ${pts.length}.`);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    closePoint({ showResult: true });
     return;
   }
-  state.navPref = pts[j].id;
+  state.navPref = next.id;
   updateNavigator();
-  openPoint(pts[j].id, false);   // звук сам не включается: «Начать рассказ»
-  window.scrollTo({ top: 0, behavior: "instant" });   // сверху карточки сразу, без плавной прокрутки с конца страницы
+  openPoint(next.id, false);
+  window.scrollTo(0, 0);
 }
 
-function closePoint() {
+function closePoint({ showResult = false } = {}) {
   closeFilmClip();
   stopNarrationNow();
   stopCamera();
   state.currentId = null;
-  showScreen("screen-tour");
-  setTimeout(() => state.map && state.map.invalidateSize(), 200);
+  startTour({ askGps: false });
+  const result = $("#walk-result");
+  if (result) {
+    result.hidden = !showResult;
+    if (showResult) {
+      const points = state.data.points;
+      const done = points.filter(p => state.visited[p.id]).length;
+      result.textContent = done === points.length
+        ? `Все ${points.length} остановок пройдены. Спасибо за прогулку!`
+        : `Пройдено ${done} из ${points.length}. К непройденным остановкам можно вернуться из списка.`;
+    }
+  }
+  const target = showResult && result ? result : $("#stops-title");
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start" });
 }
 
 /* ---------- Историческая накладка: камера + старое фото ---------- */
@@ -1719,7 +1735,7 @@ function applyHash() {
   else if (h.startsWith("point=")) {
     startTour();
     const [id, ph] = h.slice(6).split(":");
-    openPoint(id, false);
+    openPoint(id, false, { focus: false });
     if (ph) selectPhoto(Number(ph) || 0);
   }
 }
@@ -1810,7 +1826,7 @@ async function main() {
   $("#btn-start").addEventListener("click", () => {
     startTour();
     const i = nextUnvisitedIndex();
-    if (i >= 0) { openPoint(state.data.points[i].id, true); }
+    if (i >= 0) { openPoint(state.data.points[i].id, false); }
   });
   $("#nav-route").addEventListener("click", focusNextOnMap);
   $("#map-my-location").addEventListener("click", () => {
@@ -1821,33 +1837,24 @@ async function main() {
   $("#nav-arrived").addEventListener("click", () => {
     const p = state.data.points[navTargetIndex()];
     if (!p || !NavCore.arrivalState(state.pos, p).ready) return;   // те же пороги, что и у показа кнопки
-    markVisited(p.id);
     $("#navigation-hud").classList.add("hidden");
     openPoint(p.id, false);
   });
   $("#nav-open").addEventListener("click", () => {
     const i = navTargetIndex();
     const p = i < 0 ? state.data.points[0] : state.data.points[i];
-    openPoint(p.id, true);   // явное нажатие «Рассказ об остановке» — сразу включаем звук
+    openPoint(p.id, false);
   });
   $("#nav-next").addEventListener("click", () => {
-    if (navTargetIndex() < 0) {
-      state.navPref = null;
-      state.visited = {};
-      lsDel("ordynka-visited");
-      renderList();
-      updateNavigator();
-    } else {
-      const p = state.data.points[navTargetIndex()];
-      state.navPref = null;
-      state.visited[p.id] = true;
-      saveVisited();
-      renderList();
-      updateNavigator();
-      toast("Точка пропущена. Показали следующую.");
-    }
-    const p = state.data.points[state.navIndex];
-    if (state.markers[p.id] && state.map) state.map.setView([p.lat, p.lon], 18);
+    const points = state.data.points;
+    const current = navTargetIndex();
+    if (current < 0) return;
+    const ordered = [...points.slice(current + 1), ...points.slice(0, current)];
+    const next = ordered.find(p => !state.visited[p.id]);
+    if (!next) { toast("Других непройденных остановок нет."); return; }
+    state.navPref = next.id;
+    updateNavigator();
+    if (state.map) state.map.setView([next.lat, next.lon], 18);
   });
   $("#btn-done").addEventListener("click", () => {
     markVisited(state.currentId);
@@ -1859,6 +1866,8 @@ async function main() {
     showScreen("screen-tour");
     setTimeout(() => state.map && state.map.invalidateSize(), 200);
   }));
+  $("#btn-approach-path").addEventListener("click", showPathToCurrent);
+  setInterval(() => { if (state.currentId) updateApproach(); }, 5000);   // устаревший GPS → нейтральный текст
   $("#btn-back-point").addEventListener("click", closePoint);
   $("#film-open").addEventListener("click", openFilmClip);
   $("#film-close").addEventListener("click", () => closeFilmClip(true));
