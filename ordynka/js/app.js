@@ -701,6 +701,7 @@ function armStartWatchdog() {
   }, AUDIO_START_TIMEOUT_MS);
 }
 function startNarration() {
+  closeFilmClip();
   if (narr.tts) { narr.wantPlay = true; ttsp.play(); return; }
   const audio = $("#player");
   narr.wantPlay = true;
@@ -720,9 +721,59 @@ function onNarrationError() {
   toast("Рассказ не загрузился. Проверьте интернет или скачайте рассказы для офлайна.");
 }
 
+const FILM_ORIGIN = "https://rutube.ru";
+let filmFrame = null;
+let filmEnded = false;
+function canEmbedFilm(clip) {
+  return typeof clip?.id === "string" && /^[a-f0-9]{32}$/.test(clip.id) &&
+    Number.isInteger(clip.start) && Number.isInteger(clip.end) &&
+    clip.start >= 0 && clip.end > clip.start && clip.end - clip.start <= 90;
+}
+function closeFilmClip(restoreFocus = false) {
+  if (!filmFrame) return;
+  filmFrame.remove();
+  filmFrame = null;
+  $("#film-status").textContent = "";
+  $("#film-close").classList.add("hidden");
+  $("#film-open").classList.remove("hidden");
+  if (restoreFocus) $("#film-open").focus({preventScroll: true});
+}
+function openFilmClip() {
+  const film = currentPoint()?.archivalFilm;
+  if (!canEmbedFilm(film?.clip)) return;
+  closeFilmClip();
+  stopNarrationNow();
+  filmEnded = false;
+  const clip = film.clip;
+  const frame = document.createElement("iframe");
+  frame.title = film.title;
+  frame.src = `${FILM_ORIGIN}/play/embed/${clip.id}/?t=${clip.start}&stopTime=${clip.end}`;
+  frame.allowFullscreen = true;
+  filmFrame = frame;
+  $("#film-player").append(frame);
+  $("#film-open").classList.add("hidden");
+  $("#film-close").classList.remove("hidden");
+  $("#film-status").textContent = "Плеер загружен. Нажмите ▶. Для видео нужен интернет.";
+  frame.focus();
+}
+function onFilmTime(event) {
+  if (!filmFrame || filmEnded || event.origin !== FILM_ORIGIN || event.source !== filmFrame.contentWindow) return;
+  let m;
+  try { m = typeof event.data === "string" ? JSON.parse(event.data) : event.data; }
+  catch { return; }
+  const time = m?.data?.time;
+  const clip = currentPoint()?.archivalFilm?.clip;
+  if (!canEmbedFilm(clip) || m?.type !== "player:currentTime" || typeof time !== "number" ||
+      !Number.isFinite(time) || time < clip.end) return;
+  filmEnded = true;
+  filmFrame.contentWindow.postMessage(JSON.stringify({type:"player:pause",data:{}}), FILM_ORIGIN);
+  $("#film-status").textContent = "Конец выбранного отрывка. Можно закрыть видео и продолжить прогулку.";
+}
+
 function openPoint(id, play) {
   const p = state.data.points.find(x => x.id === id);
   if (!p) return;
+  closeFilmClip();
   state.currentId = id;
   $("#btn-done").textContent = state.visited[id] ? "Остановка пройдена ✓" : "Отметить остановку пройденной";
   $("#btn-done").disabled = !!state.visited[id];
@@ -753,6 +804,7 @@ function openPoint(id, play) {
   }
 
   const filmCard = $("#archival-film");
+  $("#film-open").classList.toggle("hidden", !canEmbedFilm(p.archivalFilm?.clip));
   if (p.archivalFilm) {
     filmCard.classList.remove("hidden");
     $("#film-title").textContent = p.archivalFilm.title;
@@ -1292,6 +1344,7 @@ function gotoNeighbor(step) {
 }
 
 function closePoint() {
+  closeFilmClip();
   stopNarrationNow();
   stopCamera();
   state.currentId = null;
@@ -1807,6 +1860,10 @@ async function main() {
     setTimeout(() => state.map && state.map.invalidateSize(), 200);
   }));
   $("#btn-back-point").addEventListener("click", closePoint);
+  $("#film-open").addEventListener("click", openFilmClip);
+  $("#film-close").addEventListener("click", () => closeFilmClip(true));
+  window.addEventListener("message", onFilmTime);
+  window.addEventListener("pagehide", () => closeFilmClip());
   $$(".js-prev").forEach(b => b.addEventListener("click", () => gotoNeighbor(-1)));
   $$(".js-next").forEach(b => b.addEventListener("click", () => gotoNeighbor(1)));
   $("#btn-gps").addEventListener("click", enableGps);
@@ -1862,7 +1919,7 @@ async function main() {
   };
   for (const el of [$("#player"), ttsp]) {
     const mine = () => pl() === el;
-    el.addEventListener("play", () => { if (mine()) setPlayLabel(); });
+    el.addEventListener("play", () => { if (mine()) { closeFilmClip(); setPlayLabel(); } });
     el.addEventListener("playing", () => { if (!mine()) return; clearTimeout(narr.timer); setPlayLabel(); });
     el.addEventListener("pause", () => { if (!mine()) return; if (!el.ended) narr.wantPlay = false; setPlayLabel(); });
     el.addEventListener("play", () => { if (mine() && state.currentId) updatePointNav(); });

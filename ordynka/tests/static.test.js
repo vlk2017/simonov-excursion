@@ -123,12 +123,13 @@ test("первый кадр каждой точки: современное фо
   assert.match(app, /lsGet\("ordynka-offline"\) === "v2"/);
 });
 
-test("видео: водяных превью нет, у точки 7 карточка со ссылками и честным пояснением", () => {
+test("видео: точный архивный отрывок у остановки 7, без выдачи интервью за кадры храма", () => {
   const films = pts.filter(p => p.archivalFilm);
   assert.equal(films.length, 1);
   assert.equal(films[0].id, "xx-vek");
   const f = films[0].archivalFilm;
-  assert.ok(f.sources.length >= 1 && f.description.includes("водяные знаки не убираем"));
+  assert.ok(f.sources.length >= 1 && f.description.includes("Место съёмки интервью не установлено"));
+  assert.deepEqual([f.clip.start,f.clip.end],[999,1008]);
   assert.ok(!/<iframe|<video[^>]*src/.test(JSON.stringify(data)), "никаких встроенных превью");
   assert.ok(exists("docs/VIDEO.md"));
 });
