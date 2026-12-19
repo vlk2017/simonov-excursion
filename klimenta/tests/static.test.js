@@ -204,3 +204,18 @@ test("в экскурсии не осталось следов Ордынки, �
   for (const [name, s] of [["index.html", html], ["app.js", app], ["sw.js", sw], ["points.json", JSON.stringify(data)], ["style.css", css]])
     assert.ok(!/ордын|ordynka|скорбя|скорбящ|крутиц|krutitsy|kruticy|heygen/i.test(s.replace(/href="\.\.\/ordynka\/">Храм на Ордынке/, "").replace(/href="\.\.\/krutitsy\/">Крутицкое подворье/, "")), name);
 });
+
+
+test("семь остановок, адрес прихода и необязательный вход", () => {
+  assert.match(data.place, /Пятницкая улица, 26, стр\. 1/);
+  assert.match(html, /Семь остановок вокруг храма/);
+  assert.doesNotMatch(html, /Восемь точек|20–35 метрах|Пройдено 0 из 8/);
+  assert.match(pts.find(p => p.id === "ikonostas").dir, /Вход необязателен/);
+});
+test("ручные остановки и основной старт доступны без GPS", () => {
+  const block = app.split("function startTour() {")[1].split("\n}")[0];
+  assert.doesNotMatch(block, /enableGps|geolocation/);
+  assert.match(html, /id="btn-stops"/);
+  assert.match(html, /id="btn-cover"/);
+  assert.match(app, /btn-gps.*enableGps/);
+});
