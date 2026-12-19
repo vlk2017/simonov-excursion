@@ -1714,21 +1714,20 @@ function imHere() {
   startNarration();
 }
 
-function startTour(opts = {}) {
+function startTour() {
   showScreen("screen-tour");
   updateNavigator();
   initMap();
   renderList();
-  if (opts.askGps !== false) enableGps();
   setTimeout(() => state.map && state.map.invalidateSize(), 250);
 }
 
 function applyHash() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (h === "tour" || h === "list") startTour({ askGps: false });
+  if (h === "tour" || h === "list") startTour();
   else if (h === "about") showScreen("screen-about");
   else if (h.startsWith("point=")) {
-    startTour({ askGps: false });
+    startTour();
     const [id, ph] = h.slice(6).split(":");
     openPoint(id, false, { remember: false, focus: false });
     if (ph) selectPhoto(Number(ph) || 0);
@@ -1877,7 +1876,7 @@ async function main() {
 
   // Звук запускается только в обработчике явного нажатия (в том числе на iOS).
   const showStops = () => {
-    startTour({ askGps: false });
+    startTour();
     $("#stops-title").focus({ preventScroll: true });
     $("#stops-title").scrollIntoView();
   };
@@ -1889,7 +1888,7 @@ async function main() {
   });
   $("#btn-resume").addEventListener("click", () => {
     if (!checkpoint || state.visited[checkpoint.id]) { showStops(); return; }
-    startTour({ askGps: false });
+    startTour();
     openPoint(checkpoint.id, true);
   });
   $("#btn-stops").addEventListener("click", showStops);
