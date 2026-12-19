@@ -42,10 +42,12 @@ test("на странице нет автоматической загрузки
 
 test("Новоспасский получает свой таймкод и не подменяет ролик обители", () => {
   const page=fs.readFileSync(path.join(__dirname,"../moscow/novospassky-chronicle.html"),"utf8");
+  assert.match(page, /src="chronicle-clip\.v2\.js"/);
+  const versioned=fs.readFileSync(path.join(__dirname,"../moscow/chronicle-clip.v2.js"),"utf8");
   const config={};
   for(const name of ["video","start","end","title"])config[name]=page.match(new RegExp(`data-${name}="([^"]+)"`))[1];
   const elements={"film-slot":{dataset:config,replaceChildren(f){this.frame=f;}}};
-  vm.runInNewContext(consumer,{
+  vm.runInNewContext(versioned,{
     document:{getElementById(id){return elements[id] ||= {addEventListener(key,fn){this[key]=fn;}};},
               createElement:n=>({tagName:n,focus(){}})},
     window:{addEventListener(){}}
