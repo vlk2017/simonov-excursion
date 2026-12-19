@@ -39,3 +39,21 @@ test("на странице нет автоматической загрузки
   assert.match(doc,/id="soviet"/);
   assert.match(doc,/Большая Ордынка, 34/);
 });
+
+test("Новоспасский получает свой таймкод и не подменяет ролик обители", () => {
+  const page=fs.readFileSync(path.join(__dirname,"../moscow/novospassky-chronicle.html"),"utf8");
+  const config={};
+  for(const name of ["video","start","end","title"])config[name]=page.match(new RegExp(`data-${name}="([^"]+)"`))[1];
+  const elements={"film-slot":{dataset:config,replaceChildren(f){this.frame=f;}}};
+  vm.runInNewContext(consumer,{
+    document:{getElementById(id){return elements[id] ||= {addEventListener(key,fn){this[key]=fn;}};},
+              createElement:n=>({tagName:n,focus(){}})},
+    window:{addEventListener(){}}
+  });
+  assert.equal(elements["film-slot"].frame,undefined);
+  elements["load-film"].click();
+  assert.equal(elements["film-slot"].frame.src,"https://rutube.ru/play/embed/fecf192346aec7dab17a4faf20ec0713/?t=52&stopTime=66");
+  assert.match(page,/1992 году, уже после распада СССР/);
+  assert.match(page,/4 декабря 1990 года/);
+  assert.match(page,/23 марта 1991 года/);
+});

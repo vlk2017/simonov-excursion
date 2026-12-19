@@ -1,23 +1,28 @@
 "use strict";
 (() => {
   const origin = "https://rutube.ru";
-  const video = "6ffc770cd597f93d5e08cdc9b8d21c87";
-  const start = 63, end = 67.2;
   const load = document.getElementById("load-film");
   const restart = document.getElementById("restart-film");
   const slot = document.getElementById("film-slot");
   const status = document.getElementById("film-status");
+  if (!load || !restart || !slot || !status) return;
+  const config = slot.dataset || {};
+  const video = config.video || "6ffc770cd597f93d5e08cdc9b8d21c87";
+  const start = Number(config.start ?? 63), end = Number(config.end ?? 67.2);
+  if (!/^[a-f0-9]{32}$/.test(video) || !Number.isInteger(start) || !Number.isFinite(end) ||
+      start < 0 || end <= start || end - start > 120) return;
+  const at = String(Math.floor(start / 60)).padStart(2, "0") + ":" + String(start % 60).padStart(2, "0");
   let frame = null, reached = false;
   function show() {
     frame = document.createElement("iframe");
-    frame.title = "Княгиня милосердия: архивные кадры Марфо-Мариинской обители";
+    frame.title = config.title || "Княгиня милосердия: архивные кадры Марфо-Мариинской обители";
     frame.allowFullscreen = true;
-    frame.src = origin + "/play/embed/" + video + "/?t=" + start;
+    frame.src = origin + "/play/embed/" + video + "/?t=" + start + (config.end ? "&stopTime=" + Math.floor(end) : "");
     slot.replaceChildren(frame);
     reached = false;
     load.hidden = true;
     restart.hidden = false;
-    status.textContent = "Плеер открыт с 01:03. Нажмите ▶ на видео.";
+    status.textContent = "Плеер открыт с " + at + ". Нажмите ▶ на видео.";
     frame.focus();
   }
   load.addEventListener("click", show);
