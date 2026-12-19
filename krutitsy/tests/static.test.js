@@ -29,9 +29,11 @@ test("скрипты подключены, nav-core раньше app; service wo
   for (const m of html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+)"/g)) assert.ok(exists(m[1]), m[1]);
 });
 
-test("изоляция от Симонова: свой кэш, свои ключи localStorage, чистка только своих кэшей", () => {
-  assert.match(sw, /const CACHE = "krutitsy-v\d+"/);
-  assert.match(sw, /startsWith\("krutitsy-"\)/);
+test("изоляция от Симонова: свой кэш, свои ключи localStorage, чужие кэши не удаляются", () => {
+  assert.match(sw, /const CACHE = "krutitsy-v2";/);
+  assert.doesNotMatch(sw, /caches\.delete\s*\(/);
+  assert.match(sw, /scope = new URL\(self\.registration\.scope\)/);
+  assert.match(sw, /u\.origin !== scope\.origin \|\| !u\.pathname\.startsWith\(scope\.pathname\)/);
   assert.ok(!/simonov-v\d/.test(sw), "кэш Симонова не трогаем");
   const keys = [...app.matchAll(/ls(?:Get|Set|Del)\("([\w-]+)"/g)].map(m => m[1]);
   assert.ok(keys.length >= 3);
