@@ -34,38 +34,44 @@ self.addEventListener("message", e => {
   if (!e.data || e.data.type !== "precache" || !Array.isArray(e.data.files)) return;
   const port = e.ports && e.ports[0];
   const audio = [...new Set(e.data.files)].map(scoped);
-  const validAudio = audio.length === 8 && audio.every(u => u && bundleAllowed(u) && /^audio\/[^?]+\.mp3$/i.test(u.pathname.slice(scope.pathname.length)));
+  const validAudio = audio.length === 8 && new Set(audio.map(u => u?.href)).size === 8 && audio.every(u => u && bundleAllowed(u) && /^audio\/[^?]+\.mp3$/i.test(u.pathname.slice(scope.pathname.length)));
   const files = [...new Set([...e.data.files, ...(e.data.progress ? ARCHIVE : [])])];
   e.waitUntil(caches.open(CACHE).then(async c => {
     let ok = true, done = 0;
+    const failed = [];
+    const complete = hit => hit?.status === 200 && !hit.headers.has("content-range");
+    const note = (u, reason) => failed.push({ file: u ? u.pathname.slice(scope.pathname.length) : "(неверный путь)", reason });
     for (const f of files) {
+      const u = scoped(f);
       try {
-        const u = scoped(f);
-        if (!bundleAllowed(u)) throw new Error("Uncacheable path");
-        if (!(await c.match(u.href))) {
-          const resp = await fetch(u.href, { mode: "same-origin", redirect: "error" });
-          if (resp.status !== 200 || resp.headers.has("content-range")) throw new Error("Incomplete asset");
+        if (!bundleAllowed(u)) { note(u, "path"); ok = false; continue; }
+        if (!complete(await c.match(u.href))) {
+          let resp;
+          try { resp = await fetch(u.href, { mode: "same-origin", redirect: "error", cache: "reload" }); }
+          catch { note(u, "network"); ok = false; continue; }
+          if (!complete(resp)) { note(u, "http-"+resp.status); ok = false; continue; }
           await c.put(u.href, resp);
         }
-      } catch { ok = false; }
-      if (e.data.progress && port) port.postMessage({ progress: ++done, total: files.length });
+      } catch { note(u, "cache"); ok = false; }
+      finally { if (e.data.progress && port) port.postMessage({ progress: ++done, total: files.length }); }
+
     }
     if (e.data.progress) {
       const marker = new URL("offline-bundle-v1", scope).href;
       try {
         const assets = [...audio, ...ARCHIVE.map(f => new URL(f, scope))];
-        if (!validAudio) ok = false;
+        if (!validAudio) { note(null, "eight-distinct-tracks-required"); ok = false; }
         else {
           for (const asset of assets) {
             const hit = await c.match(asset.href);
-            if (!hit || hit.status !== 200 || hit.headers.has("content-range")) { ok = false; break; }
+            if (!complete(hit)) { note(asset, "cache-incomplete"); ok = false; }
           }
         }
         if (ok) await c.put(marker, new Response("1"));
         else if (validAudio) await c.delete(marker);
       } catch { ok = false; }
     }
-    if (port) port.postMessage({ ok, done: true });
+    if (port) port.postMessage({ ok, done: true, failed });
   }));
 });
 
