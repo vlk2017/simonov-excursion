@@ -106,12 +106,16 @@ self.addEventListener("fetch", e => {
         return isAudio && range && !req.headers.has("if-range") ? rangeFrom(hit, range) : hit;
       }
       const net = await fetch(req);
-      if (!isAudio && net.status === 200 && !net.redirected) await c.put(req, net.clone());
+      if (!isAudio && net.status === 200 && !net.redirected) {
+        try { await c.put(req, net.clone()); } catch { /* Online response still works on cache quota failure. */ }
+      }
       return net;
     }
     try {
       const net = await fetch(req, {cache:"no-cache"});
-      if (net.status === 200 && !net.redirected) await c.put(req, net.clone());
+      if (net.status === 200 && !net.redirected) {
+        try { await c.put(req, net.clone()); } catch { /* Online response still works on cache quota failure. */ }
+      }
       return net;
     } catch (err) {
       const hit = await c.match(req,{ignoreSearch:true});
