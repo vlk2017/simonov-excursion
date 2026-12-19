@@ -60,3 +60,13 @@ test('online page remains usable when cache quota is exhausted',async()=>{
   const f=fixture();f.quotaFull();assert.equal(await (await f.request('archive.html')).text(),'fresh');
   assert.equal(await (await f.request('img/now/terem-gate-2026.jpg')).text(),'fresh');
 });
+
+test('retry replaces a legacy cached partial response and sets the marker',async()=>{
+  const f=fixture();f.files.set(href(eight[0]),new Response('partial',{status:206,headers:{'Content-Range':'bytes 0-3/10'}}));
+  const result=await f.message(eight); assert.equal(result.ok,true); assert.equal(result.failed.length,0);
+  assert.equal(f.files.get(href(eight[0])).status,200);assert(f.files.has(marker));
+});
+test('failed network is reported by asset and no success marker is issued',async()=>{
+  const f=fixture();f.goOffline();const result=await f.message(eight);
+  assert.equal(result.ok,false);assert(result.failed.some(x=>x.file===eight[0]&&x.reason==='network'));assert(!f.files.has(marker));
+});
