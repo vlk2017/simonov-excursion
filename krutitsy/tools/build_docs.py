@@ -60,6 +60,10 @@ for p in d["points"]:
         first = f"шторка: {ph['src'].split('/')[-1]} ({ph['year']}) и {ph['now']['src'].split('/')[-1]}"
         what = f"Старый снимок: {ph['title']}. Современный: {ph['now']['note']}"
         sec = "пара «тогда — сейчас»"
+    elif not p.get("heroNow"):
+        first = ph["src"].split("/")[-1] + f" ({ph['year']})"
+        sec = "без шторки; разные ракурсы"
+        what = p["scene"]["then"]
     else:
         first = f"плашка «Старого снимка нет»: {p['heroNow']['src'].split('/')[-1]}"
         what = p["heroNow"]["note"]
