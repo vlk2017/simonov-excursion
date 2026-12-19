@@ -9,11 +9,11 @@ function app() {
   const audio = { currentTime: 0, duration: 90, readyState: 1, ended: false, seeking: false, getAttribute: () => "audio/test.mp3" };
   elements.set("#player", audio);
   const scope = vm.createContext({
-    EventTarget, console, setTimeout, clearTimeout,
+    EventTarget, console, setTimeout, clearTimeout, window: { scrollTo() {} },
     NavCore: { createOffRouteTracker: () => ({}) },
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     document: { querySelector: id => {
-      if (!elements.has(id)) elements.set(id, { classList: { toggle() {} }, setAttribute() {} });
+      if (!elements.has(id)) elements.set(id, { classList: { toggle() {} }, setAttribute() {}, focus() { this.focused = true; }, scrollIntoView() {} });
       return elements.get(id);
     } }
   });
@@ -83,4 +83,29 @@ test("открытие прогулки не запрашивает геолок
     enableGps = () => { throw Error("неожиданный запрос GPS"); };
     startTour();
   `);
+});
+
+test("переход к соседней остановке не включает звук и не меняет счёт", () => {
+  const { run } = app();
+  const result = run(`
+    state.currentId = "gate";
+    let visitedPoint;
+    stopNarrationNow = stopCamera = updateNavigator = () => {};
+    openPoint = (id, play) => { visitedPoint = [id, play]; };
+    gotoNeighbor(1);
+    JSON.stringify([visitedPoint, state.visited]);
+  `);
+  assert.equal(result, '[["tower",false],{}]');
+});
+
+test("финал оставляет под списком правдивый итог и переводит фокус к нему", () => {
+  const { run } = app();
+  const actual = run(`
+    state.currentId = "tower";
+    state.visited.gate = true;
+    stopNarrationNow = stopCamera = startTour = () => {};
+    gotoNeighbor(1);
+    JSON.stringify([state.currentId, $("#walk-result").hidden, $("#walk-result").focused, $("#walk-result").textContent]);
+  `);
+  assert.equal(actual, '[null,false,true,"Пройдено 1 из 2. К непройденным остановкам можно вернуться из списка."]');
 });
