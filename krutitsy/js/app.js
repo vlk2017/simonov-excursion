@@ -1673,36 +1673,92 @@ function applyHash() {
 }
 
 
-/* Рассказы (~19 МБ) не качаются сами: слушанный рассказ кэшируется service worker'ом при первом проигрывании,
-   остальные скачиваются кнопкой «Скачать рассказы для офлайна». */
-function audioFiles() { return state.data.points.map(p => p.audioLocal || p.audio).filter(a => a && !/^https?:/.test(a)); }
+/* Сохранение полноценного пакета подтверждается маркером service worker. */
+const OFFLINE_BUNDLE_MARKER = "offline-bundle-v1";
+let offlineDownloadInProgress = false;
+
+function audioFiles() {
+  return [...new Set(state.data.points.map(p => p.audioLocal || p.audio).filter(a => a && !/^https?:/.test(a)))];
+}
 async function updateOfflineAudioStatus() {
   const el = $("#offline-audio-status");
-  if (!el || !("caches" in window)) return;
-  const files = audioFiles();
-  let have = 0;
-  for (const f of files) { try { if (await caches.match(f, { ignoreSearch: true })) have++; } catch {} }
-  el.textContent = have === files.length ? "Все рассказы сохранены, работают без интернета." : `Сохранено рассказов: ${have} из ${files.length}.`;
   const btn = $("#btn-offline-audio");
-  if (btn) btn.disabled = have === files.length;
+  if (!el || !btn) return false;
+  if (!("caches" in window) || !("serviceWorker" in navigator) || location.protocol === "file:") {
+    el.textContent = "Этот браузер не поддерживает сохранение прогулки. Онлайн-прослушивание доступно.";
+    btn.disabled = true;
+    return false;
+  }
+  const files = audioFiles();
+  const cached = async f => {
+    try { return !!(await caches.match(f, { ignoreSearch: true })); } catch { return false; }
+  };
+  const have = (await Promise.all(files.map(cached))).filter(Boolean).length;
+  const marker = await cached(new URL(OFFLINE_BUNDLE_MARKER, location.href).href);
+  const ready = files.length > 0 && have === files.length && marker;
+  if (offlineDownloadInProgress) return ready;
+  el.textContent = ready
+    ? "Рассказы и фотоархив сохранены. Карта и внешние ссылки требуют интернет."
+    : have > 0 && have === files.length
+      ? "Рассказы сохранены. Нажмите кнопку, чтобы добавить архив и проверить пакет."
+      : `Сохранено рассказов: ${have} из ${files.length}.`;
+  btn.disabled = !files.length || ready;
+  return ready;
 }
 async function downloadAudioOffline() {
   const btn = $("#btn-offline-audio"), el = $("#offline-audio-status");
-  if (!("serviceWorker" in navigator) || location.protocol === "file:") { toast("Офлайн-режим здесь недоступен."); return; }
-  const reg = await navigator.serviceWorker.ready.catch(() => null);
-  const sw = reg && (reg.active || navigator.serviceWorker.controller);
-  if (!sw) { toast("Офлайн-кэш ещё не готов. Подождите несколько секунд и повторите."); return; }
+  if (offlineDownloadInProgress || !btn || !el) return;
+  if (!("serviceWorker" in navigator) || !("caches" in window) || location.protocol === "file:") {
+    await updateOfflineAudioStatus();
+    return;
+  }
+  const files = audioFiles();
+  if (!files.length) return;
+  offlineDownloadInProgress = true;
   btn.disabled = true;
-  const ch = new MessageChannel();
-  ch.port1.onmessage = e => {
-    if (e.data && e.data.progress) el.textContent = `Скачиваем рассказы: ${e.data.progress} из ${e.data.total}…`;
-    if (e.data && e.data.done) {
-      updateOfflineAudioStatus();
-      toast(e.data.ok ? "Рассказы сохранены для работы без интернета." : "Часть рассказов не скачалась. Проверьте сеть и нажмите ещё раз.");
-      if (!e.data.ok) btn.disabled = false;
-    }
-  };
-  sw.postMessage({ type: "precache", files: audioFiles(), progress: true }, [ch.port2]);
+  el.textContent = "Готовим сохранение прогулки…";
+  let timer, channel;
+  const waitMessage = "Сохранение не подтвердилось. Проверьте сеть и повторите.";
+  let failure = "";
+  try {
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 12000); }),
+    ]);
+    clearTimeout(timer);
+    const sw = reg && (reg.active || navigator.serviceWorker.controller);
+    if (!sw) throw new Error(waitMessage);
+    channel = new MessageChannel();
+    const result = await new Promise((resolve, reject) => {
+      const idleTimeout = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => reject(new Error(waitMessage)), 90000);
+      };
+      idleTimeout();
+      channel.port1.onmessage = ({ data }) => {
+        if (!data) return;
+        if (data.done) { resolve(data.ok === true); return; }
+        if (Number.isFinite(data.progress) && Number.isFinite(data.total) && data.total > 0) {
+          idleTimeout();
+          el.textContent = `Сохраняем файлы: ${data.progress} из ${data.total}…`;
+        }
+      };
+      sw.postMessage({ type: "precache", files, progress: true }, [channel.port2]);
+    });
+    if (!result) failure = "Часть файлов не сохранилась. Проверьте сеть и повторите.";
+  } catch {
+    failure = waitMessage;
+  } finally {
+    clearTimeout(timer);
+    if (channel) channel.port1.close();
+    offlineDownloadInProgress = false;
+  }
+  const ready = await updateOfflineAudioStatus();
+  if (ready) toast("Прогулка сохранена для офлайна.");
+  else {
+    btn.disabled = false;
+    el.textContent = failure || waitMessage;
+  }
 }
 
 /* offline: service worker caches pages, audio and photos */
