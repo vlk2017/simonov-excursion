@@ -1,6 +1,6 @@
 /* Храм Климента: отдельные область и кэш. Оболочка — сначала сеть, фото и звук — сначала кэш. */
 const CACHE = "klimenta-v1";
-const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest"];
+const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "css/route-brand.v1.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest"];
 
 
 const scope = new URL(self.registration.scope);

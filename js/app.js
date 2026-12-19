@@ -1654,7 +1654,7 @@ async function main() {
 
   // «Начать»: открываем рассказ текущей остановки и сразу запускаем звук в этом же нажатии (требование iOS)
   $("#btn-start").addEventListener("click", () => {
-    startTour();
+    startTour({ askGps: false });
     const i = nextUnvisitedIndex();
     if (i >= 0) { openPoint(state.data.points[i].id, true); }
   });

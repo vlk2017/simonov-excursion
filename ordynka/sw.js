@@ -1,6 +1,6 @@
 /* Ordynka excursion (подпапка /ordynka/, свой service worker и свой кэш): offline cache. Pages and data: network first. Audio and photos: cache first. */
 const CACHE = "ordynka-v3";
-const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest"];
+const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "css/route-brand.v1.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

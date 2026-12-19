@@ -1,7 +1,7 @@
 /* Krutitsy excursion (подпапка /krutitsy/, свой service worker и свой кэш): offline cache. Pages and data: network first. Audio and photos: cache first. */
 // Обновляем архив с главой о советском периоде, не удаляя скачанные записи.
 const CACHE = "krutitsy-v2";
-const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest", "archive.html"];
+const CORE = ["./", "index.html", "css/style.css", "css/kremlin.css", "css/identity.css", "css/cover-chronicle.css", "css/route-brand.v1.css", "js/app.js", "js/nav-core.js", "data/points.json", "manifest.webmanifest", "archive.html"];
 
 
 const scope = new URL(self.registration.scope);

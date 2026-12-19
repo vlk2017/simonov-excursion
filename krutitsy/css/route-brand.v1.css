@@ -1,0 +1,104 @@
+/* Храмы Москвы — release v1. Keep the four local copies identical for offline use. */
+:root {
+  --tour-ivory: #f8f3e8;
+  --tour-burgundy: #813e34;
+  --tour-ink: #292622;
+  --tour-line: #d7c7b5;
+  --tour-title: Georgia, "Times New Roman", serif;
+  --tour-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#screen-cover .tour-brand {
+  display: inline-flex; align-items: center; gap: .55rem;
+  min-height: 44px; margin: 0 0 .85rem; padding: .18rem .95rem .18rem .18rem;
+  border: 1px solid var(--tour-line); background: var(--tour-ivory);
+  color: var(--tour-ink); border-radius: 2rem;
+  font: 650 .875rem/1.2 var(--tour-body); text-decoration: none;
+}
+.tour-brand svg { inline-size: 2.25rem; block-size: 2.25rem; color: var(--tour-burgundy); flex: none; }
+.tour-brand:hover { text-decoration: underline; text-underline-offset: .22em; }
+#screen-cover h1 {
+  font-family: var(--tour-title); font-weight: 500;
+  font-size: clamp(2.4rem, 7.5vw, 6rem); line-height: .96; letter-spacing: -.037em;
+  max-width: 13em; overflow-wrap: anywhere;
+}
+#screen-cover .cover-lead { font-family: var(--tour-body); }
+#screen-cover .cover-meta { color: #fff; font-family: var(--tour-body); letter-spacing: .075em; }
+#screen-cover .tour-facts {
+  display: flex; flex-wrap: wrap; gap: .38rem;
+  margin: .8rem 0 0; padding: 0; list-style: none;
+}
+#screen-cover .tour-facts li {
+  border: 1px solid #d7c7b5; border-radius: 2rem; background: #292622; color: #fff;
+  padding: .3rem .6rem; font: 600 .75rem/1.25 var(--tour-body);
+}
+#screen-cover .cover-actions { display: flex; flex-wrap: wrap; flex-direction: row; align-items: stretch; gap: .55rem; }
+#screen-cover .cover-actions .btn-primary {
+  background: var(--tour-burgundy); color: #fff; border: 1px solid #b4756a;
+  border-radius: 6px; min-inline-size: min(12rem, 100%);
+  letter-spacing: normal; font: 650 .95rem/1.2 var(--tour-body);
+}
+#screen-cover .cover-actions :is(.cover-link,.archive-launch,.tour-secondary),
+#screen-cover #btn-cover-offline {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: .5rem .75rem; background: var(--tour-ivory);
+  color: var(--tour-ink); border: 1px solid var(--tour-line); border-radius: 6px;
+  font: 650 .875rem/1.25 var(--tour-body);
+  text-align: center; text-decoration: none; cursor: pointer;
+}
+#screen-cover #btn-cover-offline:disabled { opacity: .8; cursor: default; }
+#screen-cover .cover-actions :is(.cover-link,.archive-launch,.tour-secondary):hover { text-decoration: underline; text-underline-offset: .2em; }
+#screen-cover .cover-offline { gap: .45rem; }
+#screen-cover .cover-offline p { font-family: var(--tour-body); }
+#screen-cover .date-marquee-track { animation: none; will-change: auto; min-width: 100%; }
+#screen-cover .date-marquee { overflow-x: auto; }
+#screen-cover .date-marquee-group[aria-hidden="true"] { display: none; }
+.tour-jump {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
+  padding: .65rem clamp(.8rem, 3vw, 1.5rem); background: var(--tour-ivory);
+  color: var(--tour-ink); border-block-end: 1px solid var(--tour-line);
+  font-family: var(--tour-body);
+}
+.tour-jump button, #screen-tour .tour-jump #btn-cover {
+  min-height: 44px; padding: .45rem .75rem; border: 1px solid var(--tour-line);
+  color: var(--tour-ink); background: #fffdf6; border-radius: .4rem;
+  font: 650 .875rem/1.2 var(--tour-body); cursor: pointer;
+}
+.tour-jump .tour-jump-main {
+  background: var(--tour-burgundy); color: #fff; border-color: var(--tour-burgundy);
+}
+#screen-tour :is(#stops-title,#route-map-title) {
+  color: var(--tour-ink); margin: 0 0 .45rem; font: 500 clamp(1.55rem,4vw,2.1rem)/1.14 var(--tour-title);
+  scroll-margin-block-start: 1rem;
+}
+#screen-tour #route-map-title { padding: .8rem clamp(.8rem,3vw,1.5rem) 0; }
+#screen-tour #list { display: grid; gap: .6rem; margin-block: 0 1.2rem; }
+#screen-tour #list .point-card {
+  min-height: 56px; width: 100%; background: #fffdf6; color: var(--tour-ink);
+  border: 1px solid var(--tour-line); border-radius: .55rem;
+  grid-template-columns: minmax(2rem,auto) minmax(0,1fr) auto; align-items: center;
+  font-family: var(--tour-body); text-align: start;
+}
+#screen-tour #list .point-card:hover { border-color: var(--tour-burgundy); }
+#screen-tour #list .point-card h3 {
+  color: var(--tour-ink); font: 650 clamp(.96rem,3vw,1.05rem)/1.25 var(--tour-body);
+  text-wrap: pretty; overflow-wrap: anywhere;
+}
+#screen-tour #list .point-card p { color: #554947; font-family: var(--tour-body); }
+#screen-tour #list .point-card .point-num { color: #fff; background: var(--tour-burgundy); font-variant-numeric: tabular-nums; align-self: start; }
+#screen-tour #list .point-card.visited .point-num { color: #fff; background: #375341; }
+:where(#screen-cover,#screen-tour,#screen-point) :is(a,button,[tabindex]):focus-visible {
+  outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px var(--tour-burgundy);
+}
+@media (max-width: 33rem) {
+  #screen-cover h1 { font-size: clamp(2.15rem, 9.5vw, 3.2rem); }
+  #screen-cover .tour-brand { margin-block-end: .55rem; }
+  #screen-cover .cover-actions .btn-primary { flex: 1 1 100%; inline-size: 100%; }
+  #screen-tour #list .point-card { grid-template-columns: 2rem minmax(0,1fr); column-gap: .65rem; }
+  #screen-tour #list .point-card .dist { grid-column: 2; justify-self: start; }
+}
+
+.tour-jump .tour-jump-brand {
+  display:inline-flex; align-items:center; min-height:44px; margin-inline-start:auto;
+  color:var(--tour-burgundy); padding:.3rem .15rem; font-weight:700; text-underline-offset:.2em;
+}
+@media (max-width: 24rem) { .tour-jump .tour-jump-brand { margin-inline-start:0; } }
