@@ -1651,21 +1651,20 @@ function imHere() {
   startNarration();
 }
 
-function startTour(opts = {}) {
+function startTour() {
   showScreen("screen-tour");
   updateNavigator();
   initMap();
   renderList();
-  if (opts.askGps !== false) enableGps();
   setTimeout(() => state.map && state.map.invalidateSize(), 250);
 }
 
 function applyHash() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (h === "tour" || h === "list") startTour({ askGps: false });
+  if (h === "tour" || h === "list") startTour();
   else if (h === "about") showScreen("screen-about");
   else if (h.startsWith("point=")) {
-    startTour({ askGps: false });
+    startTour();
     const [id, ph] = h.slice(6).split(":");
     openPoint(id, false);
     if (ph) selectPhoto(Number(ph) || 0);
@@ -1760,10 +1759,20 @@ async function main() {
     const i = nextUnvisitedIndex();
     if (i >= 0) { openPoint(state.data.points[i].id, true); }
   });
+  $("#btn-stops").addEventListener("click", () => {
+    startTour();
+    $("#stops-title").focus({ preventScroll: true });
+    $("#stops-title").scrollIntoView();
+  });
+  $("#btn-cover").addEventListener("click", () => {
+    showScreen("screen-cover");
+    $("#btn-start").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
   $("#nav-route").addEventListener("click", focusNextOnMap);
   $("#map-my-location").addEventListener("click", () => {
     if (!state.pos) { enableGps(); toast("Ищем ваше местоположение…"); return; }
-    state.map.setView([state.pos.lat,state.pos.lon],18);
+    state.map?.setView([state.pos.lat,state.pos.lon],18);
   });
   $("#map-fit-route").addEventListener("click", fitFullRoute);
   $("#nav-arrived").addEventListener("click", () => {
