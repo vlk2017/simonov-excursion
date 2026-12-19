@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="css/cover-chronicle.css" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="data:," />
-  <style>#screen-cover .archive-launch{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;color:inherit;text-underline-offset:.25em;font-weight:650}#screen-cover .archive-launch:focus-visible{outline:2px solid currentColor;outline-offset:3px}</style>
+  <style>#screen-cover .archive-launch{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;color:inherit;text-underline-offset:.25em;font:inherit;font-weight:650;background:none;border:0;text-decoration:underline;cursor:pointer}#screen-cover .archive-launch:focus-visible{outline:2px solid currentColor;outline-offset:3px}</style>
 </head>
 <body>
   <div class="app">
@@ -28,7 +28,9 @@
           <p class="cover-lead" id="cover-lead">Старый двор епископов Сарской епархии, потом митрополитов. Теремок с изразцами, палаты, Успенский собор и колокольня. Восемь остановок по истории и архитектуре. Маршрут проходит снаружи.</p>
           <p class="cover-meta" id="cover-place">Москва, Крутицкая улица, 17</p>
           <div class="cover-actions">
-            <button class="btn-primary" id="btn-start">Начать прогулку</button>
+            <button class="btn-primary hidden" id="btn-resume" type="button"></button>
+            <button class="btn-primary" id="btn-start" type="button">Начать прогулку</button>
+            <button class="archive-launch" id="btn-stops" type="button">Выбрать остановку</button>
             <a class="archive-launch" href="archive.html">Фотоархив</a>
             <button class="btn-ghost" id="btn-about" type="button" hidden>О прогулке</button>
           </div>
@@ -77,6 +79,9 @@
         <p class="nav-progress" id="nav-progress">Пройдено 0 из 8</p><p class="nav-external"><a id="nav-external" href="#" target="_blank" rel="noopener">Открыть пеший маршрут во внешних картах ↗</a></p>
       </section>
       <div class="list">
+        <button class="btn-ghost" id="btn-cover" type="button">На обложку</button>
+        <h3 id="stops-title" tabindex="-1">Остановки маршрута</h3>
+        <div id="list"></div>
         <p class="hint">Восемь точек у храма и рядом. Когда вы подойдёте примерно на 20 метров, телефон предложит включить рассказ. Сам он без вашего нажатия не заиграет. Если место не нашлось, откройте точку и нажмите «Я на месте».</p>
         <label class="switch"><input type="checkbox" id="opt-arrive" checked /> Подсказывать у точек</label>
         <div class="offline-audio">
@@ -84,7 +89,6 @@
           <p class="hint" id="offline-audio-status" aria-live="polite"></p>
         </div>
         <p class="hint hidden" id="offline-audio-none">Озвучка рассказов: HeyGen, голос Григорий. Для воспроизведения требуется интернет.</p>
-        <div id="list"></div>
         <button class="btn-ghost" data-back="tour" id="btn-about-2" onclick="document.getElementById('btn-about').click()">Как устроена прогулка</button>
       </div>
     </section>
@@ -153,7 +157,7 @@
           <div class="stand-text"><b>Где стоял фотограф</b><p id="stand-text"></p><p class="stand-live" id="stand-live"></p><p class="stand-links" id="stand-links"></p></div>
         </div>
         <div class="point-body">
-          <p class="cover-kicker" id="point-dir"></p><h2 id="point-title"></h2><p class="short" id="point-short"></p>
+          <p class="cover-kicker" id="point-dir"></p><h2 id="point-title" tabindex="-1"></h2><p class="short" id="point-short"></p>
           <section class="look-card" id="look-card" aria-label="Осмотритесь на месте">
             <div class="look-kicker">ОСМОТРИТЕСЬ НА МЕСТЕ</div>
             <div class="look-step"><span>01</span><div><b>Где остановиться</b><p id="scene-where"></p></div></div>
