@@ -29,7 +29,7 @@ body { background:#eee7d9; color:var(--ink); }
   background:
     linear-gradient(90deg,rgba(42,8,16,.92) 0%,rgba(70,15,27,.78) 48%,rgba(55,12,22,.34) 100%),
     linear-gradient(0deg,rgba(34,8,15,.92),transparent 60%),
-    url("../img/then/loc-photochrom-vorota.jpg") center 42%/cover no-repeat;
+    url("../img/now/church-2013.jpg") center 42%/cover no-repeat;
   color:#f7f0e4;
   padding-top:clamp(90px,14vh,150px);
 }
