@@ -3,14 +3,25 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Храмы Москвы — исторические аудиопрогулки</title>
 <meta name="description" content="Каталог исторических аудиопрогулок по храмам Москвы. Первый маршрут — Крутицкое подворье.">
+<link rel="icon" href="brand-mark.v1.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.v1.css">
 <style>
-:root{color-scheme:light;--text:#232820;--muted:#4a4b41;--paper:#f6f1e7;--card:#fffaf0;--accent:#7e3425;--edge:#cdc0a9}
+:root{color-scheme:light;--text:var(--hm-dark);--muted:var(--hm-muted);--paper:var(--hm-ivory);--card:#fffaf0;--accent:var(--hm-wine);--edge:var(--hm-line)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
 main{width:min(68rem,100%);margin:auto;padding:clamp(1rem,4vw,3rem)}a{color:var(--accent);text-underline-offset:.2em}
 a:focus-visible{outline:2px solid currentColor;outline-offset:3px}h1,h2,h3{font-family:Georgia,serif;line-height:1.13}
 h1{font-size:clamp(2.2rem,7vw,5rem);margin:.35rem 0}h2{font-size:clamp(1.6rem,4vw,2.4rem);margin:.4rem 0}h3{font-size:1.3rem;margin:.5rem 0}
 p{margin:.5rem 0;max-width:48rem}.eyebrow{font-size:.82rem;font-weight:750;letter-spacing:.07em;color:var(--accent)}
-.hero{border-bottom:1px solid var(--edge);padding-block:1.4rem 1.8rem;margin-block-end:1.4rem}
+.mast{padding-block-end:.65rem;display:flex;justify-content:space-between;align-items:center;gap:.45rem 1.2rem;flex-wrap:wrap}
+.mast nav{display:flex;flex-wrap:wrap;gap:.1rem .85rem}.mast nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.hero{background:#2c2521;color:#fff4e8;border-left:5px solid #aa6652;border-radius:.9rem;padding:clamp(1.05rem,5vw,3rem);margin-block-end:1.4rem}
+.hero .eyebrow{color:#f3be9d}.hero p:not(.eyebrow){font-size:clamp(1rem,2.4vw,1.3rem);max-width:48ch}
+.hero h1{max-width:17ch}.feature+.feature{margin-block-start:1rem}
+.text-route{border-top:3px solid #a36954}
+.film-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;margin:1rem 0;padding:0;list-style:none}
+.film-cards li{border:1px solid var(--edge);background:var(--card);border-radius:.7rem;padding:.8rem 1rem}
+.film-cards a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.feature,.next li,#chronicles{scroll-margin-top:1rem}
 .feature{background:var(--card);border:1px solid var(--edge);border-radius:.7rem;padding:clamp(1rem,4vw,2rem)}
 .links{display:flex;flex-wrap:wrap;gap:.45rem 1.15rem;list-style:none;padding:0;margin:.9rem 0 0}.links li{min-width:0}
 .links a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
@@ -25,11 +36,17 @@ section+section{margin-block-start:2rem}.muted{color:var(--muted)}
 footer{border-top:1px solid var(--edge);margin-top:2rem;padding-block:1rem}
 footer a{display:inline-flex;align-items:center;min-height:44px}
 </style></head><body><main>
-<header class="hero"><p class="eyebrow">ИСТОРИЧЕСКИЕ АУДИОПРОГУЛКИ</p><h1>Храмы Москвы</h1><p>Истории храмов, архивные кадры и детали, которые можно разглядеть на месте. Готовые аудиопрогулки открываем по мере проверки, начиная с Крутицкого подворья. Для поиска храма, по которому экскурсия ещё не вышла, воспользуйтесь <a href="https://sprav.moseparh.ru/monasteries">справочником Московской городской епархии</a>.</p></header>
+<div class="mast"><a class="hm-brand" href="./"><img src="brand-mark.v1.svg" alt="" width="36" height="36">Храмы Москвы</a>
+<nav aria-label="Разделы каталога"><a href="#krutitsy">Аудиопрогулка</a><a href="#novospassky">Текстовый маршрут</a><a href="#chronicles">Кинохроника</a></nav></div>
+<header class="hero"><p class="eyebrow">АУДИО · ФОТОАРХИВ · КИНОХРОНИКА</p><h1>Храмы Москвы</h1><p>Посмотрите на знакомый город внимательнее: пройдите от ворот до собора, сравните старые фотографии с сегодняшними и загляните в киноархив.</p></header>
 <!-- catalogue:start -->
 <section class="feature" aria-labelledby="krutitsy"><p class="eyebrow">ОТКРЫТЫЙ МАРШРУТ</p><h2 id="krutitsy">Крутицкое подворье</h2><p class="muted">Крутицкая улица, 17 · Москва</p><p>8 остановок. От въезда и изразцового теремка до собора и башни ограды. Можно идти по маршруту или знакомиться с архивом отдельно.</p><ul class="links"><li><a class="primary" href="../krutitsy/">Открыть аудиопрогулку</a></li><li><a href="../krutitsy/archive.html#compare">Фотоархив и шторка «было — стало»</a></li><li><a href="../krutitsy/archive.html#film">Киноархив: ссылки на фильмы</a></li></ul><p class="route-facts">Около 15 мин аудио <span>·</span> Время на переходы отдельно</p><section class="visit-guide"><h3>Перед выходом</h3><p>Прогулка снаружи. Геолокация не обязательна: остановки можно открывать вручную. <a href="https://kruticy.moscow/">Проверьте доступ и расписание у подворья ↗</a></p><p>Если связь слабая, заранее откройте маршрут и проверьте, что пакет сохранился.</p></section><section class="quick-guide"><h3>Послушать главное</h3><p class="muted">3 истории, около 6 мин аудио. Это подборка, не отдельный пеший маршрут.</p><ul class="links quick-links"><li><a href="../krutitsy/#point=teremok">02. Теремок</a></li><li><a href="../krutitsy/#point=svyatye-vorota">03. Святые ворота</a></li><li><a href="../krutitsy/#point=sobor">07. Собор и колокольня</a></li></ul></section></section>
-<section aria-labelledby="next"><h2 id="next">В подготовке</h2><p class="muted">Маршруты ниже ещё не выпущены в этом каталоге.</p><ul class="next"><li id="klimenta"><p class="eyebrow">На проверке</p><h3>Храм Климента в Замоскворечье</h3><p class="muted">Проверяем полное прослушивание, мобильное прохождение и пригодность архивных материалов для выпуска.</p></li><li id="simonov"><p class="eyebrow">Запланировано</p><h3>Симонов монастырь</h3></li><li id="ordynka"><p class="eyebrow">Запланировано</p><h3>Храм иконы «Всех скорбящих Радость» на Ордынке</h3></li><li id="novospassky"><p class="eyebrow">На проверке</p><h3>Новоспасский монастырь</h3><p class="muted">Подготовлен черновик пяти остановок. Проверяем проход по двору, ракурсы и озвучку.</p></li></ul></section>
+<section class="feature text-route" aria-labelledby="novospassky"><p class="eyebrow">ТЕКСТОВЫЙ МАРШРУТ · БЕЗ ОЗВУЧКИ</p><h2 id="novospassky">Новоспасский монастырь</h2><p class="muted">Крестьянская площадь, 10 · Москва</p><p>Остановок: 6. От колокольни до советской истории. Можно пройти по двору, если он открыт, или прочитать дома.</p><ul class="links"><li><a class="primary" href="../moscow/novospassky-chronicle.html">Открыть текстовый маршрут</a></li><li><a href="../moscow/novospassky-chronicle.html#film">Смотреть хронику</a></li><li><a href="../moscow/novospassky-chronicle.html#photos">Архив и источники</a></li></ul></section>
+<section aria-labelledby="next"><h2 id="next">В подготовке</h2><p class="muted">Маршруты ниже ещё не выпущены в этом каталоге.</p><ul class="next"><li id="klimenta"><p class="eyebrow">На проверке</p><h3>Храм Климента в Замоскворечье</h3><p class="muted">Проверяем полное прослушивание, мобильное прохождение и пригодность архивных материалов для выпуска.</p></li><li id="simonov"><p class="eyebrow">Запланировано</p><h3>Симонов монастырь</h3></li><li id="ordynka"><p class="eyebrow">Запланировано</p><h3>Храм иконы «Всех скорбящих Радость» на Ордынке</h3></li></ul></section>
 <!-- catalogue:end -->
-<section aria-labelledby="chronicles"><h2 id="chronicles">Киноостановки</h2><ul class="links"><li><a href="marfo-mariinskaya.html#film">Марфо-Мариинская обитель: ворота в фильме 1989 года</a></li><li><a href="novospassky-chronicle.html#film">Новоспасский: возвращение богослужений, фильм 1992 года</a></li></ul></section>
+<section aria-labelledby="chronicles"><h2 id="chronicles">Кинохроника</h2><p class="muted">Короткие эпизоды из официальных архивных публикаций. Нужен интернет.</p><ul class="film-cards">
+<li><p class="eyebrow">1989 · 4 СЕКУНДЫ</p><a href="marfo-mariinskaya.html#film">Марфо-Мариинская обитель: ворота</a></li>
+<li><p class="eyebrow">1989 · 9 СЕКУНД</p><a href="../ordynka/#point=xx-vek">Ордынка: интервью с настоятелем</a></li>
+<li><p class="eyebrow">1992 · 14 СЕКУНД</p><a href="novospassky-chronicle.html#film">Новоспасский: возвращение богослужений</a></li></ul></section>
 <footer><a href="https://sprav.moseparh.ru/monasteries">Справочник Московской городской епархии ↗</a><p class="muted">Расписание служб и правила посещения проверяйте у конкретного храма.</p></footer>
 </main></body></html>

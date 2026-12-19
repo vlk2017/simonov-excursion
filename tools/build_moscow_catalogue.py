@@ -121,6 +121,23 @@ def render(doc):
                 f'<p>{count} {end}. {escape(row["description"])}</p>'
                 f'<ul class="links">{"".join(links)}</ul>{visit_information(row)}</section>'
             )
+        elif stage == "text":
+            count = row.get("stops")
+            if type(count) is not int or count < 1:
+                raise ValueError(f"Missing stop count: {slug}")
+            route = escape("../" + row["route"], quote=True)
+            links = [f'<li><a class="primary" href="{route}">Открыть текстовый маршрут</a></li>']
+            for key, label in (("film", "Смотреть хронику"), ("archive", "Архив и источники")):
+                if key in row:
+                    href = escape("../" + row[key], quote=True)
+                    links.append(f'<li><a href="{href}">{label}</a></li>')
+            live.append(
+                f'<section class="feature text-route" aria-labelledby="{slug}">'
+                '<p class="eyebrow">ТЕКСТОВЫЙ МАРШРУТ · БЕЗ ОЗВУЧКИ</p>'
+                f'<h2 id="{slug}">{title}</h2><p class="muted">{escape(row["address"])}</p>'
+                f'<p>Остановок: {count}. {escape(row["description"])}</p>'
+                f'<ul class="links">{"".join(links)}</ul></section>'
+            )
         elif stage in {"review", "queued"}:
             label = "На проверке" if stage == "review" else "Запланировано"
             note = f'<p class="muted">{escape(row["remaining"])}</p>' if row.get("remaining") else ""
