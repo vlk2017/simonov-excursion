@@ -37,7 +37,7 @@
       "stage": "review",
       "title": "Храм Климента в Замоскворечье",
       "route": "klimenta/",
-      "address": "Климентовский переулок, 7 · Москва",
+      "address": "Пятницкая улица, 26, стр. 1 · Москва",
       "stops": 7,
       "remaining": "Проверяем полное прослушивание, мобильное прохождение и пригодность архивных материалов для выпуска."
     },
@@ -55,9 +55,14 @@
     },
     {
       "slug": "novospassky",
-      "stage": "review",
+      "stage": "text",
       "title": "Новоспасский монастырь",
-      "remaining": "Подготовлен черновик пяти остановок. Проверяем проход по двору, ракурсы и озвучку."
+      "route": "moscow/novospassky-chronicle.html",
+      "address": "Крестьянская площадь, 10 · Москва",
+      "stops": 6,
+      "description": "От колокольни до советской истории. Можно пройти по двору, если он открыт, или прочитать дома.",
+      "film": "moscow/novospassky-chronicle.html#film",
+      "archive": "moscow/novospassky-chronicle.html#photos"
     }
   ]
 }

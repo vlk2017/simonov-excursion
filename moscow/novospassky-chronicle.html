@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Новоспасский монастырь — киноостановка</title>
-<meta name="description" content="Советский период Новоспасского монастыря и архивные кадры богослужения из фильма 1992 года.">
+<title>Новоспасский монастырь — Храмы Москвы</title>
+<meta name="description" content="Шесть остановок Новоспасского монастыря, от главных ворот до советского периода. В маршруте — кинохроника 1992 года и ссылки на архивные фотографии.">
+<link rel="icon" href="brand-mark.v1.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.v1.css">
 <style>
 :root{color-scheme:light;--text:#2c2922;--paper:#f7f1e7;--edge:#dbd1bf;--accent:#834334}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:1rem/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--hm-ivory);color:var(--hm-dark);font:1rem/1.65 var(--hm-body)}
 main{width:min(100% - 2rem,48rem);margin:auto;padding-block:1.2rem 3rem}
 a{color:#623729;text-underline-offset:.2em}a:focus-visible,button:focus-visible{outline:3px solid #875a20;outline-offset:3px}
 h1,h2,h3{font-family:Georgia,serif;line-height:1.14}h1{font-size:clamp(2.2rem,7vw,4.4rem);margin:.35em 0;letter-spacing:-.03em}
@@ -16,14 +18,60 @@ h2{font-size:1.9rem;margin-top:1.4rem} .kicker{color:#653b2d;font-weight:700;let
 button{border:1px solid var(--accent);border-radius:.35rem;background:#fff;color:var(--text);font:inherit;font-weight:700;min-height:44px;padding:.45rem .8rem;cursor:pointer}
 #load-film{background:var(--accent);color:#fff}.marker{font:700 .88rem/1.4 system-ui,sans-serif}.caption{font-size:.92rem;color:#524437}
 header{margin-bottom:1.4rem} li+li{margin-top:.55rem}
+
+.mast{border-bottom:1px solid var(--hm-line);padding-bottom:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.mast>a:not(.hm-brand){display:inline-flex;align-items:center;min-height:44px;font-size:.94rem}
+.cover{margin:1rem 0 1.5rem;padding:clamp(1.05rem,5vw,2.4rem);background:#2c2521;color:#fff4e8;border-radius:.9rem;border-left:5px solid #aa6652}
+.cover .kicker{color:#f3be9d}.cover p{max-width:56ch}.cover a{color:inherit}.cover h1{overflow-wrap:anywhere}
+.action{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .72rem;border:1px solid currentColor;border-radius:.35rem;font-weight:720}
+.stopnav{border:1px solid var(--hm-line);border-radius:.7rem;padding:.7rem 1rem;margin:1.35rem 0 1.8rem;background:#fffaf0}
+.stopnav h2{margin:.35rem 0;font-size:1.35rem}.stopnav ol{list-style:none;padding:0;margin:.15rem 0 .45rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.15rem .8rem}
+.stopnav li{margin:0}.stopnav a,.step-next{display:inline-flex;align-items:center;min-height:44px;gap:.45rem;line-height:1.35}
+.stopnav small,.num{font-variant-numeric:tabular-nums;color:var(--hm-wine);font-weight:750}.num{font:700 .88rem/1.4 var(--hm-body);letter-spacing:.1em;display:block;margin-bottom:.3rem}
+.stop{padding-block:.65rem 1.2rem;border-top:1px solid var(--hm-line);scroll-margin-top:1rem}.stop:target{border-top:3px solid var(--hm-wine)}.stop h2{margin:.45rem 0 .8rem}
+.where{border-left:3px solid #a36954;padding:.25rem .8rem;background:#efe5d6;color:#4b352a}
+.archive-note{background:#f0e7d8;border:1px solid var(--hm-line);border-radius:.65rem;padding:1rem}.archive-note h2{margin:0}
+.source-links{padding-left:1.2rem}
+.endnote{margin-top:1.5rem;border-top:1px solid var(--hm-line);padding-top:1rem}
 </style></head>
 <body><main>
-<a href="./">← К каталогу храмов</a>
-<header><p class="kicker">Киноостановка · Таганский район</p>
+<div class="mast"><a href="./" class="hm-brand"><img src="brand-mark.v1.svg" alt="" width="36" height="36">Храмы Москвы</a><a href="./">Все прогулки</a></div>
+<header class="cover"><p class="kicker">Таганский район · 6 остановок</p>
 <h1>Новоспасский монастырь</h1>
-<p class="lead">От закрытия обители до возвращения богослужений. Архивный эпилог можно посмотреть на Крестьянской площади или дома.</p>
-<p><strong>Москва, Крестьянская площадь, 10.</strong> Для этой остановки вход во двор и храмы не требуется.</p></header>
-<section aria-labelledby="soviet"><h2 id="soviet">Что здесь было в советское время</h2>
+<p class="lead">От ворот под колокольней до храмов, которые пережили закрытие. В финале — архивная съёмка первых лет после возвращения обители Церкви.</p>
+<p><strong>Крестьянская площадь, 10.</strong> Начните на площади. Остановки 3–5 читайте во дворе, если он открыт, или дома. Внутрь храмов заходить не нужно.</p>
+<p><a class="action" href="#square">Начать с площади</a> <a class="action" href="#film">Смотреть хронику</a></p></header>
+<p class="caption"><strong>Текстовый маршрут.</strong> Записанной озвучки пока нет. Для кино нужен интернет. Перед выходом проверьте <a href="https://novospasskiymon.moseparh.ru/">расписание обители</a>.</p>
+<nav class="stopnav" id="stops" aria-labelledby="stops-title"><h2 id="stops-title">Остановки</h2><ol>
+<li><a href="#square"><small>01</small> Крестьянская площадь</a></li>
+<li><a href="#belltower"><small>02</small> Колокольня и ворота</a></li>
+<li><a href="#cathedral"><small>03</small> Спасо-Преображенский собор</a></li>
+<li><a href="#znamenskaya"><small>04</small> Знаменский храм</a></li>
+<li><a href="#nikolskaya"><small>05</small> Никольский храм</a></li>
+<li><a href="#soviet"><small>06</small> Советский период и кино</a></li>
+</ol></nav>
+<section class="stop" id="square" aria-labelledby="square-title"><h2 id="square-title"><span class="num">01 / 06</span>Крестьянская площадь</h2>
+<p class="where"><strong>Где встать:</strong> на тротуаре со стороны площади, не у проезда. Найдите взглядом арку под колокольней.</p>
+<p>Прежде чем подойти к воротам, посмотрите на монастырь целиком: высокая колокольня, низкая линия стен, башни по углам. Они лучше читаются издали, чем у самого входа. На это место Спасский монастырь перенесли в конце XV века. Отсюда и «новый» в названии: речь о новом месте для обители, а не о возрасте зданий, которые вы видите сегодня.</p>
+<a class="step-next" href="#belltower">Дальше: колокольня →</a></section>
+<section class="stop" id="belltower" aria-labelledby="belltower-title"><h2 id="belltower-title"><span class="num">02 / 06</span>Колокольня и ворота</h2>
+<p class="where"><strong>На что смотреть:</strong> начните с проездной арки, затем проследите ярусы вверх.</p>
+<p>Иван Жеребцов начал строительство в 1759 году. Работы прерывались, и закончили колокольню только в 1785-м. Внизу парадный вход, на втором ярусе — храм Сергия Радонежского, устроенный уже после завершения башни. С площади проще всего заметить, как одно здание одновременно служит воротами, храмом и колокольней.</p>
+<p class="caption">Если двор закрыт, остановки 3–5 можно прочитать здесь. Проход не перекрывайте.</p>
+<a class="step-next" href="#cathedral">Дальше: Спасо-Преображенский собор →</a></section>
+<section class="stop" id="cathedral" aria-labelledby="cathedral-title"><h2 id="cathedral-title"><span class="num">03 / 06</span>Спасо-Преображенский собор</h2>
+<p class="where"><strong>На что смотреть:</strong> на пятиглавие и на высокий нижний ярус собора. Ищите их с открытой части двора.</p>
+<p>Нынешний собор возвели в XVII веке на месте более раннего храма. Под ним находится усыпальница: здесь погребены предки царской династии Романовых и инокиня Марфа, мать первого царя этой династии Михаила Фёдоровича. Высокое основание здесь не просто часть силуэта. Оно напоминает, что под пространством богослужения есть другое историческое пространство — родовая усыпальница.</p>
+<a class="step-next" href="#znamenskaya">Дальше: Знаменский храм →</a></section>
+<section class="stop" id="znamenskaya" aria-labelledby="znamenskaya-title"><h2 id="znamenskaya-title"><span class="num">04 / 06</span>Знаменский храм</h2>
+<p class="where"><strong>На что смотреть:</strong> сравните более строгий фасад конца XVIII века с соседним собором XVII века. Сверьтесь с табличкой, если вы во дворе.</p>
+<p>Храм в честь иконы Божией Матери «Знамение» связан с архитектором Е. С. Назаровым. Он стал усыпальницей Шереметевых; история захоронений на этом месте связана и с семьёй патриарха Филарета. В советское время, по справке Патриархии, в Знаменском храме какое-то время был медвытрезвитель. Этот факт относится именно к Знаменскому храму, а не ко всем зданиям монастыря.</p>
+<a class="step-next" href="#nikolskaya">Дальше: Никольский храм →</a></section>
+<section class="stop" id="nikolskaya" aria-labelledby="nikolskaya-title"><h2 id="nikolskaya-title"><span class="num">05 / 06</span>Никольский храм</h2>
+<p class="where"><strong>На что смотреть:</strong> на небольшую Никольскую церковь, связанную с братским корпусом. Сравните её масштаб с парадным собором.</p>
+<p>Никольский храм, датируемый 1652 годом, прежде был больничным и братским. У него была другая роль: не парадный собор, а церковь рядом с повседневной жизнью монастыря. После закрытия обители здесь держали конфискованное имущество, позднее размещали овощехранилище. Историю этих перестроек нельзя прочитать по одному фасаду; её сохранили документы.</p>
+<a class="step-next" href="#soviet">Дальше: советский период →</a></section>
+<section class="stop" id="soviet" aria-labelledby="soviet-title"><h2 id="soviet-title"><span class="num">06 / 06</span>Что здесь было в советское время</h2>
 <ol>
 <li><strong>1918.</strong> Монастырь закрыли. Комплекс использовали как место заключения. Это не означает, что все храмы внутри ансамбля закрылись одновременно.</li>
 <li><strong>1968.</strong> Вышло постановление об организации музея истории реставрации. Реставраторы и мастерские заняли часть зданий; работами руководил архитектор Глеб Белов.</li>
@@ -39,5 +87,10 @@ header{margin-bottom:1.4rem} li+li{margin-top:.55rem}
 <p id="film-status" class="caption" role="status">Видео не включится само.</p>
 <p class="caption">«Крещение Господне», ЦСДФ, выпуск 1992. РГАКФФД, № 31845. Штатный плеер официального канала архива, без копирования и монтажа. <a href="https://rutube.ru/video/fecf192346aec7dab17a4faf20ec0713/">Исходный фильм на RUTUBE</a>.</p>
 </section>
-<p>Это киноостановка, а не весь маршрут. Аудиопрогулка по монастырю в подготовке.</p>
+<section class="archive-note endnote" aria-labelledby="photos"><h2 id="photos">Архив и источники</h2>
+<p>Начните с вида с юга 1940-х: на нём можно узнать линию стен и колокольню. С площади открывается другой угол, поэтому мы не выдаём эти виды за точное «было — стало».</p>
+<ul class="source-links"><li><a href="https://www.mos.ru/upload/documents/files/7093/AktGIKENovospasskii.pdf#page=190">Вид с юга в 1940-е — городская экспертиза, с. 190</a></li>
+<li><a href="https://www.mos.ru/upload/documents/files/4285/AKT_Novospasskii.pdf#page=5">Архитектура и даты — акт экспертизы</a></li>
+<li><a href="https://patriarchia.ru/church/orgs/stavropigial/org/220">История и состав ансамбля — Патриархия</a></li></ul></section>
+<p><a class="step-next" href="#stops">↑ К остановкам</a> · <a class="step-next" href="./">К каталогу</a></p>
 </main><script src="chronicle-clip.v2.js" defer></script></body></html>

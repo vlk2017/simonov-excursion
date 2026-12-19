@@ -1,0 +1,4 @@
+:root{--hm-ivory:#f8f3e8;--hm-wine:#813e34;--hm-dark:#292622;--hm-muted:#5c5148;--hm-line:#d8cab9;--hm-heading:Georgia,"Times New Roman",serif;--hm-body:system-ui,sans-serif}
+.hm-brand{display:inline-flex;align-items:center;gap:.65rem;min-height:44px;color:var(--hm-dark);font:700 1.12rem/1.1 var(--hm-heading);text-decoration:none;padding:.25rem 0}
+.hm-brand img,.hm-brand svg{width:36px;height:36px;flex:none;display:block}
+.hm-brand:focus-visible{outline:3px solid var(--hm-wine);outline-offset:4px}
