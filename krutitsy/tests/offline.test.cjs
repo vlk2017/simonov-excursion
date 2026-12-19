@@ -8,15 +8,15 @@ const scope = 'https://test.invalid/simonov/krutitsy/';
 const href = (x) => new URL(x?.url || x,scope).href;
 function fixture(){
   const files = new Map(), events={}, requests=[];
-  let offline=false;
-  const cache = {async match(k) {return files.get(href(k))?.clone()}, async put(k,v){files.set(href(k),v.clone())}, async delete(k){return files.delete(href(k))}};
+  let offline=false, quota=false;
+  const cache = {async match(k) {return files.get(href(k))?.clone()}, async put(k,v){if(quota) throw Error("quota");files.set(href(k),v.clone())}, async delete(k){return files.delete(href(k))}};
   const ctx=vm.createContext({URL,Request,Response,caches:{open:async(name)=>{assert.equal(name,'krutitsy-v2');return cache}},
     fetch:async req=>{const key=href(req);requests.push(key);if(offline) throw Error('offline');return new Response('fresh')},
     self:{registration:{scope},clients:{claim:async()=>{}},addEventListener:(n,fn)=>events[n]=fn}});
   vm.runInContext(src,ctx);
   async function message(files, progress=true){const signals=[]; let p;events.message({data:{type:'precache',files,progress},ports:[{postMessage:x=>signals.push(x)}],waitUntil:x=>p=x});await p;return signals.at(-1);}
   function request(url, headers={}, mode='cors'){let p;events.fetch({request:{method:'GET',url:href(url),headers:new Headers(headers),mode},respondWith:x=>p=x});return p}
-  return {files,requests,message,request,range:ctx.rangeFrom,goOffline(){offline=true},events};
+  return {files,requests,message,request,range:ctx.rangeFrom,goOffline(){offline=true},quotaFull(){quota=true},events};
 }
 const marker=href('offline-bundle-v1');
 const eight=Array.from({length:8},(_,i)=>'audio/'+i+'.mp3');
@@ -54,4 +54,9 @@ test('range handles bounded, clamp and suffix and reports 416 for impossible val
 test('failed bundle attempt clears obsolete marker if a track is missing',async()=>{
   const f=fixture();assert.equal((await f.message(eight)).ok,true);f.files.delete(href(eight[0]));f.goOffline();
   assert.equal((await f.message(eight)).ok,false);assert(!f.files.has(marker));
+});
+
+test('online page remains usable when cache quota is exhausted',async()=>{
+  const f=fixture();f.quotaFull();assert.equal(await (await f.request('archive.html')).text(),'fresh');
+  assert.equal(await (await f.request('img/now/terem-gate-2026.jpg')).text(),'fresh');
 });
