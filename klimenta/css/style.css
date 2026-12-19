@@ -356,7 +356,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid var
   background:
     linear-gradient(90deg,rgba(8,8,8,.88) 0%,rgba(8,8,8,.62) 48%,rgba(8,8,8,.12) 100%),
     linear-gradient(0deg,#101010 0%,rgba(16,16,16,.08) 50%,rgba(0,0,0,.3) 100%),
-    url("../img/then/loc-photochrom-vorota.jpg") center 42%/cover no-repeat;
+    url("../img/now/church-2013.jpg") center 42%/cover no-repeat;
 }
 .cover::before {
   content:""; position:absolute; inset:0; z-index:-1;

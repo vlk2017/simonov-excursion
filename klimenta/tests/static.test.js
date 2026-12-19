@@ -120,7 +120,8 @@ test("первый кадр каждой точки: современное фо
   assert.ok(!html.includes('id="compare"'), "старый блок #compare убран, шторка внутри карусели");
   for (const re of [/cmp-handle/, /touch-action:\s*none/]) assert.match(css, re);
   assert.match(app, /function focalStyle/);
-  assert.match(app, /lsGet\("klimenta-offline"\) === "v1"/);
+  assert.match(app, /routeFiles: routeAssets\(\)/);
+  assert.match(app, /OFFLINE_BUNDLE_MARKER = "offline-bundle-v2"/);
 });
 
 test("видео: нет встроенных превью и нет выдуманной хроники; есть docs/VIDEO.md с честным пояснением", () => {

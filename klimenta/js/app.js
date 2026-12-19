@@ -1672,36 +1672,131 @@ function applyHash() {
 }
 
 
-/* Рассказы (~12 МБ) не качаются сами: слушанный рассказ кэшируется service worker'ом при первом проигрывании,
-   остальные скачиваются кнопкой «Скачать рассказы для офлайна». */
-function audioFiles() { return state.data.points.map(p => p.audioLocal || p.audio).filter(a => a && !/^https?:/.test(a)); }
+/* Сохранение полноценного пакета подтверждается маркером service worker. */
+const OFFLINE_BUNDLE_MARKER = "offline-bundle-v2";
+const OFFLINE_CACHE = "klimenta-v1";
+let offlineDownloadInProgress = false;
+
+function audioFiles() {
+  return [...new Set(state.data.points.map(p => p.audioLocal || p.audio).filter(a => a && !/^https?:/.test(a)))];
+}
+function routeAssets() {
+  const files = new Set(["data/points.json"]);
+  const image = src => {
+    if (!src || !src.startsWith("img/")) return;
+    files.add(src);
+    files.add(thumbOf(src));
+  };
+  for (const point of state.data.points) {
+    if (point.script) files.add(point.script);
+    if (point.ttsScript) files.add(point.ttsScript);
+    for (const photo of point.photos || []) {
+      image(photo.src);
+      image(photo.now?.src);
+    }
+    image(point.nowContext?.src);
+    image(point.heroNow?.src);
+  }
+  return [...files];
+}
+function offlineState(message, disabled) {
+  for (const control of [$("#btn-offline-audio"), $("#btn-cover-offline")]) {
+    if (control) control.disabled = disabled;
+  }
+  for (const status of [$("#offline-audio-status"), $("#cover-offline-status")]) {
+    if (status && status.textContent !== message) status.textContent = message;
+  }
+}
 async function updateOfflineAudioStatus() {
-  const el = $("#offline-audio-status");
-  if (!el || !("caches" in window)) return;
+  if (!("caches" in window) || !("serviceWorker" in navigator) || location.protocol === "file:") {
+    offlineState("Этот браузер не поддерживает сохранение прогулки. Онлайн-прослушивание доступно.", true);
+    return false;
+  }
   const files = audioFiles();
-  let have = 0;
-  for (const f of files) { try { if (await caches.match(f, { ignoreSearch: true })) have++; } catch {} }
-  el.textContent = have === files.length ? "Все рассказы сохранены, работают без интернета." : `Сохранено рассказов: ${have} из ${files.length}.`;
-  const btn = $("#btn-offline-audio");
-  if (btn) btn.disabled = have === files.length;
+  const cached = async f => {
+    try {
+      const hit = await caches.match(new URL(f, location.href).href, { cacheName: OFFLINE_CACHE });
+      return hit?.status === 200 && !hit.headers.has("content-range") ? hit : null;
+    } catch { return null; }
+  };
+  const have = (await Promise.all(files.map(cached))).filter(Boolean).length;
+  let ready = false;
+  if (files.length === 7 && have === 7) {
+    try {
+      const marker = await cached(OFFLINE_BUNDLE_MARKER);
+      const required = marker ? await marker.json() : null;
+      if (Array.isArray(required) && required.length > 7 &&
+          [...files, ...routeAssets(), "RIGHTS.md"].every(path => required.includes(path))) {
+        const scope = new URL("./", location.href);
+        const sameFolder = required.every(path => {
+          if (typeof path !== "string") return false;
+          const url = new URL(path, scope);
+          return url.href.startsWith(scope.href) && !url.search && !url.hash;
+        });
+        if (sameFolder) ready = (await Promise.all(required.map(cached))).every(Boolean);
+      }
+    } catch { /* Corrupt or evicted bundle can be downloaded again. */ }
+  }
+  if (offlineDownloadInProgress) return ready;
+  const message = ready
+    ? "Аудио, тексты и фото сохранены. Карта и внешние ссылки требуют интернет."
+    : have > 0 && have === files.length
+      ? "Аудио на месте. Нажмите кнопку, чтобы сохранить фото, тексты и проверить пакет."
+      : `Сохранено рассказов: ${have} из ${files.length}.`;
+  offlineState(message, !files.length || ready);
+  return ready;
 }
 async function downloadAudioOffline() {
-  const btn = $("#btn-offline-audio"), el = $("#offline-audio-status");
-  if (!("serviceWorker" in navigator) || location.protocol === "file:") { toast("Офлайн-режим здесь недоступен."); return; }
-  const reg = await navigator.serviceWorker.ready.catch(() => null);
-  const sw = reg && (reg.active || navigator.serviceWorker.controller);
-  if (!sw) { toast("Офлайн-кэш ещё не готов. Подождите несколько секунд и повторите."); return; }
-  btn.disabled = true;
-  const ch = new MessageChannel();
-  ch.port1.onmessage = e => {
-    if (e.data && e.data.progress) el.textContent = `Скачиваем рассказы: ${e.data.progress} из ${e.data.total}…`;
-    if (e.data && e.data.done) {
-      updateOfflineAudioStatus();
-      toast(e.data.ok ? "Рассказы сохранены для работы без интернета." : "Часть рассказов не скачалась. Проверьте сеть и нажмите ещё раз.");
-      if (!e.data.ok) btn.disabled = false;
-    }
-  };
-  sw.postMessage({ type: "precache", files: audioFiles(), progress: true }, [ch.port2]);
+  if (offlineDownloadInProgress) return;
+  if (!("serviceWorker" in navigator) || !("caches" in window) || location.protocol === "file:") {
+    await updateOfflineAudioStatus();
+    return;
+  }
+  const files = audioFiles();
+  if (!files.length) return;
+  offlineDownloadInProgress = true;
+  offlineState("Готовим сохранение прогулки…", true);
+  let timer, channel;
+  const waitMessage = "Сохранение не подтвердилось. Проверьте сеть и повторите.";
+  let failure = "";
+  try {
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 12000); }),
+    ]);
+    clearTimeout(timer);
+    const sw = reg && (reg.active || navigator.serviceWorker.controller);
+    if (!sw) throw new Error(waitMessage);
+    channel = new MessageChannel();
+    const result = await new Promise((resolve, reject) => {
+      const idleTimeout = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => reject(new Error(waitMessage)), 90000);
+      };
+      idleTimeout();
+      channel.port1.onmessage = ({ data }) => {
+        if (!data) return;
+        if (data.done) { resolve(data.ok === true); return; }
+        if (Number.isFinite(data.progress) && Number.isFinite(data.total) && data.total > 0) {
+          idleTimeout();
+          offlineState(`Сохраняем файлы: ${data.progress} из ${data.total}…`, true);
+        }
+      };
+      sw.postMessage({ type: "precache", files, routeFiles: routeAssets(), progress: true }, [channel.port2]);
+    });
+    if (!result) failure = "Часть файлов не сохранилась. Проверьте сеть и повторите.";
+  } catch {
+    failure = waitMessage;
+  } finally {
+    clearTimeout(timer);
+    if (channel) channel.port1.close();
+    offlineDownloadInProgress = false;
+  }
+  const ready = await updateOfflineAudioStatus();
+  if (ready) toast("Прогулка сохранена для офлайна.");
+  else {
+    offlineState(failure || waitMessage, false);
+  }
 }
 
 /* offline: service worker caches pages, audio and photos */
@@ -1713,29 +1808,15 @@ function initOffline() {
   let reloaded = false;
   const reloadWhenIdle = () => {
     if (reloaded) return;
+    if (offlineDownloadInProgress) { setTimeout(reloadWhenIdle, 800); return; }
     const cur = pl();
     if (cur && !cur.paused && !cur.ended) { cur.addEventListener("pause", reloadWhenIdle, { once: true }); cur.addEventListener("ended", reloadWhenIdle, { once: true }); return; }
     reloaded = true;
     location.reload();
   };
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) reloadWhenIdle(); });
-  navigator.serviceWorker.register("sw.js").then(async reg => {
+  navigator.serviceWorker.register("sw.js").then(reg => {
     reg.update().catch(() => {});
-    await navigator.serviceWorker.ready;
-    if (lsGet("klimenta-offline") === "v1") return;
-    const files = new Set(["data/points.json"]);
-    for (const p of state.data.points) {
-      files.add(p.script);
-      if (p.ttsScript) files.add(p.ttsScript);
-      p.photos.forEach(ph => { files.add(ph.src); files.add(thumbOf(ph.src)); if (ph.now) { files.add(ph.now.src); files.add(thumbOf(ph.now.src)); } });
-      if (p.nowContext) { files.add(p.nowContext.src); files.add(thumbOf(p.nowContext.src)); }
-      if (p.heroNow) { files.add(p.heroNow.src); files.add(thumbOf(p.heroNow.src)); }
-    }
-    const ch = new MessageChannel();
-    ch.port1.onmessage = e => {
-      if (e.data && e.data.ok) { lsSet("klimenta-offline", "v1"); toast("Тексты и фото сохранены для работы без интернета."); }
-    };
-    (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: "precache", files: [...files] }, [ch.port2]);
   }).catch(e => console.warn("sw", e));
 }
 
@@ -1886,6 +1967,7 @@ async function main() {
     $("#offline-audio-none").classList.remove("hidden");
   }
   $("#btn-offline-audio").addEventListener("click", downloadAudioOffline);
+  $("#btn-cover-offline").addEventListener("click", downloadAudioOffline);
   updateOfflineAudioStatus();
   initOffline();
 }
