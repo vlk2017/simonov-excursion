@@ -10,7 +10,27 @@
       "stops": 8,
       "description": "От въезда и изразцового теремка до собора и башни ограды. Можно идти по маршруту или знакомиться с архивом отдельно.",
       "archive": "krutitsy/archive.html#compare",
-      "film": "krutitsy/archive.html#film"
+      "film": "krutitsy/archive.html#film",
+      "visit": {
+        "audio_minutes": 15,
+        "summary": "Прогулка снаружи. Геолокация не обязательна: остановки можно открывать вручную.",
+        "official": "https://kruticy.moscow/",
+        "highlights_minutes": 6,
+        "highlights": [
+          {
+            "id": "teremok",
+            "label": "02. Теремок"
+          },
+          {
+            "id": "svyatye-vorota",
+            "label": "03. Святые ворота"
+          },
+          {
+            "id": "sobor",
+            "label": "07. Собор и колокольня"
+          }
+        ]
+      }
     },
     {
       "slug": "klimenta",
