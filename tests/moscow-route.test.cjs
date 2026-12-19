@@ -39,3 +39,12 @@ test('Новоспасский не ведёт во двор без доступ
  assert.match(mode,/href="#stops">Выбрать остановку/);
  assert.match(html.match(/<section class="stop" id="belltower"[\s\S]*?<\/section>/)[0],/href="#soviet"/);
 });
+
+test('у ворот обе ветки доступны равноценными кнопками с условиями доступа',()=>{
+ const html=read('novospassky-chronicle.html');
+ const part=html.match(/<section class="stop" id="belltower"[\s\S]*?<\/section>/)[0];
+ const choice=part.match(/<nav class="route-choice"[\s\S]*?<\/nav>/)[0];
+ const links=[...choice.matchAll(/<a class="route-choice-link" href="(#[a-z]+)"><strong>([^<]+)<\/strong>/g)].map(m=>m.slice(1));
+ assert.deepEqual(links,[['#soviet','Двор закрыт'],['#cathedral','Двор открыт']]);
+ assert.doesNotMatch(part,/<a class="step-next"/);
+});
