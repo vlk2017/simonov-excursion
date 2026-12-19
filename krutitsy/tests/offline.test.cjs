@@ -134,10 +134,15 @@ test('пакет из настоящих файлов заново открыв�
     return new Response(bytes);
   });
   assert.equal((await f.message(audio,true,route)).ok,true);
-  assert.equal(served.length,83); // одна копия страницы на / и в index.html
+  const manifest=await f.files.get(href('offline-bundle-v2')).json();
+  assert(manifest.includes('css/route-brand.v1.css'), 'единый дизайн входит в офлайн-пакет');
+  assert.deepEqual([...served].sort(), Array.from(manifest, name=>name === './' ? 'index.html' : name).sort()); // '/' и 'index.html' читают один файл
   f.goOffline();
   assert.match(await (await f.request('./',{},'navigate')).text(), /btn-cover-offline/);
-  assert.match(await (await f.request('archive.html',{},'navigate')).text(), /id="compare"/);
+  const archiveHtml=await (await f.request('archive.html',{},'navigate')).text();
+  assert.match(archiveHtml, /id="compare"/);
+  assert.match(archiveHtml, /class="tour-brand" href="\.\.\/moscow\/"/);
+  assert.equal((await f.request('css/route-brand.v1.css')).status,200);
   for(const name of route) assert.equal((await f.request(name)).status,200,name);
   for(const name of audio) {
     const file=fs.readFileSync(path.join(root,name));

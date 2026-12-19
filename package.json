@@ -3,7 +3,7 @@
   "private": true,
   "description": "Аудиоэкскурсия по Симонову монастырю (статический сайт). Зависимостей нет, тесты на встроенном node:test.",
   "scripts": {
-    "test": "node --test tests/nav-core.test.js tests/static.test.js",
+    "test": "node --test tests/nav-core.test.js tests/static.test.js tests/route-brand.test.cjs",
     "check": "node --check js/app.js && node --check js/nav-core.js && node --check sw.js"
   }
 }
