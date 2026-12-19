@@ -855,7 +855,7 @@ function buildCarousel(p) {
         <img class="cmp-now" alt="Сейчас: ${esc(nw.note)}" draggable="false" style="${focalStyle(nw.focal)}" />
         ${old ? `<div class="cmp-clip"><img class="cmp-old" alt="${esc(ph.title)}, ${esc(ph.year)}" draggable="false" style="${focalStyle(ph.focal)}" /></div>
         <span class="cmp-tag cmp-tag-l">${esc(ph.year)}</span>
-        <div class="cmp-handle" role="slider" tabindex="0" aria-label="Шторка: слева старое фото, справа современное" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i><b>‹ ›</b></div>` : `<span class="cmp-tag cmp-tag-l cmp-tag-warn">Старого снимка нет</span>`}
+        <div class="cmp-handle" role="slider" tabindex="0" aria-label="Шторка: слева старое фото, справа современное" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i><b>‹ ›</b></div>` : `<span class="cmp-tag cmp-tag-l cmp-tag-warn">${esc(nw.badge || "Старого снимка нет")}</span>`}
         <span class="cmp-tag cmp-tag-r">Сейчас</span></div>`;
       s.querySelector(".cmp-now").addEventListener("click", () => openLightboxForCurrent(nw.src));
       if (old) { s.querySelector(".cmp-old").addEventListener("click", () => openLightboxForCurrent(ph.src)); wireCmp(s); }
@@ -1651,21 +1651,20 @@ function imHere() {
   startNarration();
 }
 
-function startTour(opts = {}) {
+function startTour() {
   showScreen("screen-tour");
   updateNavigator();
   initMap();
   renderList();
-  if (opts.askGps !== false) enableGps();
   setTimeout(() => state.map && state.map.invalidateSize(), 250);
 }
 
 function applyHash() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (h === "tour" || h === "list") startTour({ askGps: false });
+  if (h === "tour" || h === "list") startTour();
   else if (h === "about") showScreen("screen-about");
   else if (h.startsWith("point=")) {
-    startTour({ askGps: false });
+    startTour();
     const [id, ph] = h.slice(6).split(":");
     openPoint(id, false);
     if (ph) selectPhoto(Number(ph) || 0);
