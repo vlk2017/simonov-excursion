@@ -110,7 +110,7 @@ test("первый кадр каждой точки: современное фо
       assert.ok(ph0.now.src && ph0.now.year && ph0.now.author && ph0.now.license && ph0.now.note, p.id + ": у современного кадра нет подписи");
     } else {
       assert.ok(p.heroNow && p.heroNow.src && p.heroNow.missingThen, p.id + ": нет ни пары, ни честной плашки");
-      assert.equal(p.id, "akhmatova", "плашка без шторки допустима только там, где старого снимка нет");
+      if (p.id !== "akhmatova") assert.equal(p.heroNow.badge, "Архив отдельно");
     }
     for (const f of [ph0.focal, ph0.now && ph0.now.focal, p.heroNow && p.heroNow.focal].filter(Boolean)) {
       assert.ok(f.x >= 0 && f.x <= 100 && f.y >= 0 && f.y <= 100 && f.z >= 1 && f.z <= 3, p.id + ": focal вне допустимого");
@@ -179,4 +179,17 @@ test("все возможности Симонова на месте: навиг
 
 test("ссылки на соседние экскурсии: из Ордынки на Симонова", () => {
   assert.ok(html.includes('href="../"'));
+});
+
+
+test("одна шторка близких видов, другие ракурсы и чертежи показаны отдельно", () => {
+  const compared = pts.filter(p => p.photos.some(ph => ph.now));
+  assert.deepEqual(compared.map(p => p.id), ["vorota"]);
+  assert.match(compared[0].scene.then, /1883.+1913.+отдельно/);
+  assert.match(pts.find(p => p.id === "ikona").scene.then, /отдельно/);
+});
+test("музей не обещан, для прогулки вход и GPS не требуются", () => {
+  assert.match(data.officialExcursion, /паузе/);
+  assert.match(html, /Полный офлайн-пакет пока не готов/);
+  assert.doesNotMatch(app.split("function startTour() {")[1].split("\n}")[0], /enableGps|geolocation/);
 });
