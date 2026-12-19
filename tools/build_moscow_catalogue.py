@@ -141,14 +141,20 @@ def render(doc):
         elif stage in {"review", "queued"}:
             label = "На проверке" if stage == "review" else "Запланировано"
             note = f'<p class="muted">{escape(row["remaining"])}</p>' if row.get("remaining") else ""
-            queued.append(f'<li id="{slug}"><p class="eyebrow">{label}</p><h3>{title}</h3>{note}</li>')
+            address = f'<p class="muted">{escape(row["address"])}</p>' if row.get("address") else ""
+            link = ""
+            if stage == "review" and row.get("route"):
+                href = escape("../" + row["route"], quote=True)
+                name = escape("Открыть предварительную версию: " + row["title"], quote=True)
+                link = f'<p class="links"><a href="{href}" aria-label="{name}">Открыть предварительную версию →</a></p>'
+            queued.append(f'<li id="{slug}"><p class="eyebrow">{label}</p><h3>{title}</h3>{address}{note}{link}</li>')
         else:
             raise ValueError(f"Unknown stage: {stage}")
     if not live:
         raise ValueError("Catalogue needs at least one open route")
     backlog = (
         '<section aria-labelledby="next"><h2 id="next">В подготовке</h2>'
-        '<p class="muted">Маршруты ниже ещё не выпущены в этом каталоге.</p>'
+        '<p class="muted">Предварительные версии уже можно открыть, но их проверка не закончена.</p>'
         f'<ul class="next">{"".join(queued)}</ul></section>'
     ) if queued else ""
     return "\n".join(live + ([backlog] if backlog else []))
