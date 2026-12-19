@@ -52,3 +52,11 @@ for (const dir of routes) {
     assert.deepEqual(calls,["focus:route-map-title","scroll:route-map-title","focus:stops-title","scroll:stops-title","open","focus:stops-title","scroll:stops-title","screen:screen-cover","focus:btn-start","scroll:top"]);
   });
 }
+
+test("Krutitsy archive uses the same masthead without losing the comparison or return link", () => {
+  const archive = read("krutitsy", "archive.html");
+  assert(archive.includes('class="tour-brand" href="../moscow/"'));
+  assert(archive.includes('href="css/route-brand.v1.css"'));
+  assert(archive.includes('id="compare"'));
+  assert(archive.includes('class="top" href="./"'));
+});
