@@ -32,6 +32,14 @@ header{margin-bottom:1.4rem} li+li{margin-top:.55rem}
 .where{border-left:3px solid #a36954;padding:.25rem .8rem;background:#efe5d6;color:#4b352a}
 .archive-note{background:#f0e7d8;border:1px solid var(--hm-line);border-radius:.65rem;padding:1rem}.archive-note h2{margin:0}
 .source-links{padding-left:1.2rem}
+.route-modes{margin:1.45rem 0}
+.route-modes h2{margin-bottom:.65rem}
+.mode-grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr));gap:.7rem;align-items:stretch}
+.mode-grid>li{margin:0;padding:.85rem 1rem;border:1px solid var(--hm-line);border-radius:.7rem;background:#fffaf0;min-width:0}
+.mode-grid h3{margin:.35rem 0;font-size:1.22rem}
+.mode-grid p{margin-block:.45rem}
+.mode-grid .action{margin-top:.25rem;font-size:.95rem;line-height:1.3}
+.edge-note{margin-top:.65rem}
 .endnote{margin-top:1.5rem;border-top:1px solid var(--hm-line);padding-top:1rem}
 </style></head>
 <body><main>
@@ -40,8 +48,17 @@ header{margin-bottom:1.4rem} li+li{margin-top:.55rem}
 <h1>Новоспасский монастырь</h1>
 <p class="lead">От ворот под колокольней до храмов, которые пережили закрытие. В финале — архивная съёмка первых лет после возвращения обители Церкви.</p>
 <p><strong>Крестьянская площадь, 10.</strong> Начните на площади. Остановки 3–5 читайте во дворе, если он открыт, или дома. Внутрь храмов заходить не нужно.</p>
-<p><a class="action" href="#square">Начать с площади</a> <a class="action" href="#film">Смотреть хронику</a></p></header>
+<p><a class="action" href="#visit-modes">Выбрать, как пройти</a> <a class="action" href="#film">Смотреть хронику</a></p></header>
 <p class="caption"><strong>Текстовый маршрут.</strong> Записанной озвучки пока нет. Для кино нужен интернет. Перед выходом проверьте <a href="https://novospasskiymon.moseparh.ru/">расписание обители</a>.</p>
+<section class="route-modes" aria-labelledby="visit-modes">
+<h2 id="visit-modes">Как пройти маршрут</h2>
+<ul class="mode-grid">
+<li><p class="kicker">6 остановок</p><h3>На месте, двор открыт</h3><p>Начните на площади. Три храма смотрите снаружи, из доступной части двора. В сами храмы заходить не нужно.</p><a class="action" href="#square">Начать с площади</a></li>
+<li><p class="kicker">2 остановки и кино</p><h3>Если двор закрыт</h3><p>Ворота и колокольню видно с площади. После второй остановки переходите к советской главе и кино, не заходя во двор.</p><a class="action" href="#square">Начать короткий маршрут</a></li>
+<li><p class="kicker">Выбор остановок</p><h3>Из дома</h3><p>Читайте истории в любом порядке. Советский период, фильм и источники открываются отдельно.</p><a class="action" href="#stops">Выбрать остановку</a></li>
+</ul>
+<p class="caption edge-note">Это самостоятельный маршрут. Если идёт служба или проход закрыт, не входите в закрытые части обители. Кино можно посмотреть позже.</p>
+</section>
 <nav class="stopnav" id="stops" aria-labelledby="stops-title"><h2 id="stops-title">Остановки</h2><ol>
 <li><a href="#square"><small>01</small> Крестьянская площадь</a></li>
 <li><a href="#belltower"><small>02</small> Колокольня и ворота</a></li>
@@ -57,7 +74,7 @@ header{margin-bottom:1.4rem} li+li{margin-top:.55rem}
 <section class="stop" id="belltower" aria-labelledby="belltower-title"><h2 id="belltower-title"><span class="num">02 / 06</span>Колокольня и ворота</h2>
 <p class="where"><strong>На что смотреть:</strong> начните с проездной арки, затем проследите ярусы вверх.</p>
 <p>Иван Жеребцов начал строительство в 1759 году. Работы прерывались, и закончили колокольню только в 1785-м. Внизу парадный вход, на втором ярусе — храм Сергия Радонежского, устроенный уже после завершения башни. С площади проще всего заметить, как одно здание одновременно служит воротами, храмом и колокольней.</p>
-<p class="caption">Если двор закрыт, остановки 3–5 можно прочитать здесь. Проход не перекрывайте.</p>
+<p class="caption">Проход не перекрывайте. Если двор закрыт, <a href="#soviet">сразу перейдите к советской главе и кино</a>. Истории трёх храмов можно дочитать в любое время.</p>
 <a class="step-next" href="#cathedral">Дальше: Спасо-Преображенский собор →</a></section>
 <section class="stop" id="cathedral" aria-labelledby="cathedral-title"><h2 id="cathedral-title"><span class="num">03 / 06</span>Спасо-Преображенский собор</h2>
 <p class="where"><strong>На что смотреть:</strong> на пятиглавие и на высокий нижний ярус собора. Ищите их с открытой части двора.</p>
