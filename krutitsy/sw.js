@@ -21,7 +21,7 @@ function scoped(input) {
 }
 const CACHEABLE = /^(?:(?:audio|img)\/|(?:scripts|tts)\/[^/]+\.txt$)/i;
 const bundleAllowed = u => u && !u.search && !u.hash &&
-  (CACHEABLE.test(u.pathname.slice(scope.pathname.length)) || [...CORE, ...ARCHIVE].includes(u.pathname.slice(scope.pathname.length)));
+  (CACHEABLE.test(u.pathname.slice(scope.pathname.length)) || [...CORE, ...ARCHIVE].includes(u.pathname.slice(scope.pathname.length) || "./"));
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(new URL(u, scope), { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -35,7 +35,25 @@ self.addEventListener("message", e => {
   const port = e.ports && e.ports[0];
   const audio = [...new Set(e.data.files)].map(scoped);
   const validAudio = audio.length === 8 && new Set(audio.map(u => u?.href)).size === 8 && audio.every(u => u && bundleAllowed(u) && /^audio\/[^?]+\.mp3$/i.test(u.pathname.slice(scope.pathname.length)));
-  const files = [...new Set([...e.data.files, ...(e.data.progress ? ARCHIVE : [])])];
+  // Старый клиент по-прежнему может сохранить аудио и архив, но v2 подтверждает
+  // также сам маршрут: оболочку, тексты и все изображения точек.
+  const v2 = !!e.data.progress && Object.prototype.hasOwnProperty.call(e.data, "routeFiles");
+  const routes = v2 && Array.isArray(e.data.routeFiles) ? e.data.routeFiles : [];
+  const isRouteFile = file => {
+    const u = scoped(file);
+    return u && bundleAllowed(u) && u.pathname.slice(scope.pathname.length) === file &&
+      (file === "data/points.json" || /^(?:(?:scripts|tts)\/[^/]+\.txt|img\/.+)$/i.test(file));
+  };
+  const validRoutes = routes.includes("data/points.json") &&
+    routes.filter(f => typeof f === "string" && /^scripts\//.test(f)).length >= 8 &&
+    new Set(routes).size === routes.length && routes.every(isRouteFile);
+  if (v2 && (!validRoutes || !validAudio || e.data.files.length !== 8)) {
+    if (port) port.postMessage({ ok: false, done: true, failed: [{ file: "(некорректный список)", reason: "route-assets-and-eight-tracks-required" }] });
+    return;
+  }
+  const files = [...new Set([
+    ...e.data.files, ...(e.data.progress ? ARCHIVE : []), ...(v2 ? [...CORE, ...routes] : [])
+  ])];
   e.waitUntil(caches.open(CACHE).then(async c => {
     let ok = true, done = 0;
     const failed = [];
@@ -57,9 +75,9 @@ self.addEventListener("message", e => {
 
     }
     if (e.data.progress) {
-      const marker = new URL("offline-bundle-v1", scope).href;
+      const marker = new URL(v2 ? "offline-bundle-v2" : "offline-bundle-v1", scope).href;
       try {
-        const assets = [...audio, ...ARCHIVE.map(f => new URL(f, scope))];
+        const assets = v2 ? files.map(f => new URL(f, scope)) : [...audio, ...ARCHIVE.map(f => new URL(f, scope))];
         if (!validAudio) { note(null, "eight-distinct-tracks-required"); ok = false; }
         else {
           for (const asset of assets) {
@@ -67,8 +85,12 @@ self.addEventListener("message", e => {
             if (!complete(hit)) { note(asset, "cache-incomplete"); ok = false; }
           }
         }
-        if (ok) await c.put(marker, new Response("1"));
-        else if (validAudio) await c.delete(marker);
+        if (ok) {
+          const manifest = [...new Set(assets.map(u => u.pathname.slice(scope.pathname.length) || "./"))];
+          await c.put(marker, v2 ? new Response(JSON.stringify(manifest), {
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+          }) : new Response("1"));
+        } else if (validAudio) await c.delete(marker);
       } catch { ok = false; }
     }
     if (port) port.postMessage({ ok, done: true, failed });

@@ -9,19 +9,23 @@ const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8")
   .split("/* offline: service worker")[0];
 const code = "/* Сохранение полноценного пакета"+src;
 
-function ui({files=["audio/a.mp3"], cached=[], mode="download"}={}) {
+const tracks=Array.from({length:8},(_,i)=>`audio/${i}.mp3`);
+function ui({files=tracks, cached=[], mode="download"}={}) {
   const local = new Set(cached);
-  const el={textContent:""}, btn={disabled:false}, msgs=[];
+  const el={textContent:""}, btn={disabled:false}, coverStatus={textContent:""}, coverButton={disabled:false}, msgs=[];
   const base="https://example.test/krutitsy/";
-  let portCount=0, calls=0;
+  let portCount=0, calls=0, required=null;
   let channel;
   const worker={postMessage(data) {
     calls++;
     assert.equal(data.type,"precache");
     assert.equal(data.progress,true);
+    assert.ok(data.routeFiles.includes("data/points.json"));
+    assert.ok(data.routeFiles.includes("img/thumbs/then.jpg"));
     if(mode==="download"){
-      data.files.forEach(f=>local.add(f));
-      local.add("offline-bundle-v1");
+      required=[...data.files,...data.routeFiles,"archive.html","./"];
+      required.forEach(f=>local.add(f));
+      local.add("offline-bundle-v2");
       channel.port1.onmessage({data:{progress:1,total:2}});
       channel.port1.onmessage({data:{ok:true,done:true}});
     } else if(mode==="oldWorker"){
@@ -32,24 +36,25 @@ function ui({files=["audio/a.mp3"], cached=[], mode="download"}={}) {
     }
   }};
   let ctx=vm.createContext({
-    $: s=>s==="#offline-audio-status"?el:btn,
+    $: s=>({"#offline-audio-status":el,"#btn-offline-audio":btn,"#cover-offline-status":coverStatus,"#btn-cover-offline":coverButton})[s],
     window:{caches:{}},
-    caches:{ match: async f=>local.has(f.replace(base,"")) },
+    caches:{match: async f=>local.has(f.replace(base,"") || "./") ? {status:200,headers:{has:()=>false},json:async()=>required} : null},
     navigator:{serviceWorker:{ready: mode==="notReady"?new Promise(()=>{}):Promise.resolve({active:worker})}},
     location:{href:base,protocol:"https:"},
     URL,
+    thumbOf: s=>s.replace("img/then/","img/thumbs/"),
     toast:m=>msgs.push(m),
-    state:{data:{points:files.map(audioLocal=>({audioLocal}))}},
+    state:{data:{points:files.map((audioLocal,i)=>({audioLocal,script:`scripts/${i}.txt`,photos:[{src:"img/then/then.jpg"}]}))}},
     MessageChannel: class {constructor(){this.port1={close(){portCount++;}};this.port2={}; channel=this;}},
     setTimeout: (f,ms)=>setTimeout(f,Math.min(ms,10)), clearTimeout,
   });
   vm.runInContext(code,ctx);
-  return {el,btn,msgs,run:expr=>vm.runInContext(expr,ctx),closed:()=>portCount,calls:()=>calls};
+  return {el,btn,coverStatus,coverButton,msgs,local,run:expr=>vm.runInContext(expr,ctx),closed:()=>portCount,calls:()=>calls};
 }
 test("a v2 audio-only download remains available and offers archive upgrade", async()=>{
-  const d=ui({cached:["audio/a.mp3"]});
+  const d=ui({cached:tracks});
   assert.equal(await d.run("updateOfflineAudioStatus()"),false);
-  assert.match(d.el.textContent,/добавить архив/);
+  assert.match(d.el.textContent,/сохранить фото, тексты/);
   assert.equal(d.btn.disabled,false);
 });
 test("confirmed bundle preserves the map/external links caveat", async()=>{
@@ -79,4 +84,28 @@ test("an empty track list is never presented as available offline",async()=>{
   const d=ui({files:[],cached:["offline-bundle-v1"]});
   assert.equal(await d.run("updateOfflineAudioStatus()"),false);
   assert.equal(d.btn.disabled,true);
+});
+
+
+test("обложка и маршрут показывают одну загрузку, одинаковый успех и повтор при сбое", async()=>{
+  for (const mode of ["download","failed"]) {
+    const d=ui({mode});
+    await Promise.all([d.run("downloadAudioOffline()"),d.run("downloadAudioOffline()")]);
+    assert.equal(d.calls(),1);
+    assert.equal(d.coverStatus.textContent,d.el.textContent);
+    assert.equal(d.coverButton.disabled,mode==="download");
+    assert.equal(d.coverButton.disabled,d.btn.disabled);
+  }
+});
+
+
+test("удалённый текст или снимок снимает статус готовности даже при наличии маркера", async()=>{
+  for (const lost of ["scripts/0.txt","img/thumbs/then.jpg","archive.html"]) {
+    const d=ui();
+    await d.run("downloadAudioOffline()");
+    assert.equal(d.btn.disabled,true);
+    d.local.delete(lost);
+    assert.equal(await d.run("updateOfflineAudioStatus()"),false);
+    assert.equal(d.coverButton.disabled,false);
+  }
 });

@@ -2,8 +2,7 @@
 #screen-cover{
   position:relative;
   width:100%;
-  height:100svh;
-  min-height:540px;
+  min-height:max(540px,100svh);
   overflow:hidden;
   background:#171717;
   color:#fff;
@@ -13,8 +12,7 @@
   position:relative;
   isolation:isolate;
   width:100%;
-  height:100%;
-  min-height:540px;
+  min-height:max(540px,100svh);
   overflow:hidden;
   display:flex;
   align-items:flex-end;
@@ -122,10 +120,10 @@
 @keyframes krutitsy-date-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(hover:hover){#screen-cover .date-marquee:hover .date-marquee-track{animation-play-state:paused}}
 @media(max-width:700px){
-  #screen-cover,#screen-cover .cover{min-height:520px;height:100svh}
+  #screen-cover,#screen-cover .cover{min-height:max(520px,100svh)}
   #screen-cover .cover{
     align-items:flex-end;
-    padding:0 24px calc(68px + env(safe-area-inset-bottom));
+    padding:24px 24px calc(68px + env(safe-area-inset-bottom));
     background-image:
       linear-gradient(0deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.76) 34%,rgba(0,0,0,.12) 76%,rgba(0,0,0,.08) 100%),
       url("../img/then/loc-photochrom-vorota.jpg");
@@ -156,3 +154,8 @@
   #screen-cover .date-marquee-track{animation:none;transform:none}
   #screen-cover .date-marquee{overflow-x:auto}
 }
+
+#screen-cover .cover-offline{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-top:8px}
+#screen-cover .cover-offline .archive-launch{padding-inline:0;text-align:left}
+#screen-cover .cover-offline .archive-launch:disabled{opacity:.68;cursor:default}
+#screen-cover .cover-offline p{margin:0;color:#fff;font-size:12px;line-height:1.45;text-shadow:0 2px 6px #000}
