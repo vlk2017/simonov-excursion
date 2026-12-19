@@ -28,3 +28,14 @@ test('каталог, Марфо и Новоспасский имеют один
  assert.doesNotMatch(html,/novospassky-chronicle\.html">Открыть аудиопрогулку/);
  assert.match(html,/\.\.\/ordynka\/#point=xx-vek/);
 });
+
+test('Новоспасский не ведёт во двор без доступа: есть укороченный и домашний варианты',()=>{
+ const html=read('novospassky-chronicle.html');
+ const mode=html.match(/<section class="route-modes"[\s\S]*?<\/section>/)[0];
+ assert.match(mode,/На месте, двор открыт/);
+ assert.match(mode,/Если двор закрыт/);
+ assert.match(mode,/Из дома/);
+ assert.match(mode,/href="#square">Начать короткий маршрут/);
+ assert.match(mode,/href="#stops">Выбрать остановку/);
+ assert.match(html.match(/<section class="stop" id="belltower"[\s\S]*?<\/section>/)[0],/href="#soviet"/);
+});
