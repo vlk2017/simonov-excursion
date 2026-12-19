@@ -214,3 +214,15 @@ test("в экскурсии не осталось следов Ордынки", 
   for (const [name, s] of [["index.html", html], ["app.js", app], ["sw.js", sw], ["points.json", JSON.stringify(data)], ["style.css", css]])
     assert.ok(!/ордын|ordynka|скорбя|скорбящ/i.test(s.replace(/href="\.\.\/ordynka\/">Храм на Ордынке/, "")), name);
 });
+
+test("глава о советском периоде открывается из прогулки и ведёт к существующим остановкам", () => {
+  const arc = read("archive.html");
+  assert.match(html, /href="archive.html#soviet"/);
+  assert.match(arc, /id="soviet">Крутицы в советский период/);
+  const a = arc.split('aria-labelledby="soviet"')[1].split('</section>')[0];
+  const jumps = [...a.matchAll(/#point=([a-z-]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(jumps, ["svyatye-vorota","sobor"]);
+  assert.ok(jumps.every(id=>pts.some(p=>p.id === id)));
+  assert.match(a, /sudba-podvorya-v-gody-sovetskoj-vlasti/);
+  assert.doesNotMatch(a, /<video|<iframe/);
+});
