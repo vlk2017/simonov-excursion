@@ -91,12 +91,12 @@ test("аудио: основной источник — внешний (HeyGen),
   assert.equal(new Set(data.points.map(p => p.audioLocal)).size, 8);
 });
 
-test("плеер: переключение на запасной источник при ошибке, сторожевой таймер, плеер стоит сразу под фото", () => {
+test("плеер: переключение на запасной источник при ошибке, сторожевой таймер, плеер доступен перед фото", () => {
   assert.match(app, /function switchNarrationSource/);
   assert.match(app, /player\.addEventListener\("error", onNarrationError\)/);
   assert.match(app, /AUDIO_START_TIMEOUT_MS/);
   const iHero = html.indexOf('id="hero"'), iAudio = html.indexOf('id="player"'), iThumbs = html.indexOf('id="photo-caption"'), iStand = html.indexOf('id="stand"'), iText = html.indexOf('id="script-text"');
-  assert.ok(iHero < iAudio && iAudio < iThumbs && iAudio < iStand && iAudio < iText, "плеер должен стоять сразу после фото, до текста и остального");
+  assert.ok(iAudio < iHero && iHero < iThumbs && iAudio < iStand && iAudio < iText, "плеер перед фото и текстом");
   assert.ok(/id="player"[^>]*playsinline/.test(html), "playsinline для iOS");
 });
 
@@ -124,11 +124,11 @@ test("конец рассказа отмечает остановку и пер�
   assert.match(m[0], /nextUnvisitedIndex\(\)/);
 });
 
-test("карточка остановки: сверху накладка (камера, компас), затем фото, плеер, архив; кнопки камеры не дублируются внизу", () => {
+test("карточка остановки: сверху плеер, затем накладка (камера, компас), фото и архив; кнопки камеры не дублируются внизу", () => {
   const pos = id => { const i = html.indexOf(`id="${id}"`); assert.ok(i > 0, id); return i; };
   assert.ok(pos("overlay-bar") < pos("btn-camera") && pos("btn-camera") < pos("hero"), "кнопка камеры выше hero");
   assert.ok(pos("btn-compass") < pos("hero"), "компас выше hero");
-  assert.ok(pos("hero") < pos("audio-box") && pos("audio-box") < pos("photo-caption") && pos("photo-caption") < pos("stand") && pos("stand") < html.indexOf(`class="point-body"`));
+  assert.ok(pos("point-title") < pos("audio-box") && pos("audio-box") < pos("overlay-bar") && pos("hero") < pos("photo-caption") && pos("photo-caption") < pos("stand") && pos("stand") < html.indexOf(`class="point-body"`));
   assert.ok(!html.includes('id="compare"'), "старый блок «ползунок под фото» убран: шторка теперь в первом кадре карусели");
   assert.equal(html.split('id="btn-camera"').length - 1, 1);
   assert.equal(html.split('id="btn-compass"').length - 1, 1);
@@ -156,15 +156,15 @@ test("карточка остановки: кнопки «Предыдущая»
   assert.match(app, /function gotoNeighbor/);
   assert.match(app, /Завершить прогулку/);
   assert.match(app, /is-primary/);
-  assert.match(app, /state\.navPref = pts\[j\]\.id/);
-  assert.match(app, /openPoint\(pts\[j\]\.id, false\)/, "соседняя точка открывается без автозвука");
+  assert.match(app, /state\.navPref = next\.id/);
+  assert.match(app, /openPoint\(next\.id, false\)/, "соседняя точка открывается без автозвука");
 });
 
 test("плашка «Подойдите к точке»: над «Начать рассказ», та же логика прибытия, не блокирует рассказ, нейтральный текст без GPS", () => {
   const i = s => { const k = html.indexOf(s); assert.ok(k > 0, s); return k; };
   assert.ok(i('id="audio-box"') < i('id="approach"') && i('id="approach"') < i('id="btn-play"'));
   assert.ok(html.includes('id="btn-approach-path"') && html.includes("Показать путь"));
-  assert.ok(html.includes("Подойдите к точке и начните рассказ"), "нейтральный текст по умолчанию");
+  assert.ok(html.includes("Включайте рассказ, когда будете готовы"), "нейтральный текст по умолчанию");
   assert.match(app, /NavCore\.approachState\(state\.pos, p\)/);
   assert.match(app, /Вы на месте — начните рассказ/);
   assert.match(app, /Подойдите к точке · /);
@@ -191,7 +191,7 @@ test("рефотосъёмка: два шага, жесты, шторка на �
 test("карусель архивных фото: scroll-snap, стрелки, точки, один слайд — без управления; миниатюр-списка нет", () => {
   for (const id of ["car", "car-track", "car-prev", "car-next", "car-dots", "hero-count"]) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(!html.includes('id="thumbs"'), "список миниатюр убран");
-  assert.ok(html.indexOf('id="car"') > html.indexOf('id="hero"') && html.indexOf('id="car"') < html.indexOf('id="player"'), "карусель в верхней рамке над плеером");
+  assert.ok(html.indexOf('id="car"') > html.indexOf('id="hero"') && html.indexOf('id="car"') < html.indexOf('id="photo-caption"'), "карусель внутри рамки до подписи");
   assert.ok(html.indexOf('id="overlay-bar"') < html.indexOf('id="hero"'), "блок накладки остаётся сверху");
   const css = read("css/style.css");
   assert.match(css, /scroll-snap-type:\s*x mandatory/);
@@ -243,4 +243,20 @@ test("аудит фото: снимки Старого Симонова не в 
   assert.ok(!by("dulo").photos.some(p => /ostroumov-1893-0[78]|nisevin|Nisevin|%D0%9D%D0%B8%D1%81%D0%B5%D0%B2%D0%B8%D0%BD/i.test(p.src)), "западные ворота — не на точке Дуло");
   assert.ok(!by("kuznechnaya-stena").photos.some(p => /03a-sad/.test(p.src)), "сад — не на точке Кузнечной");
   assert.ok(!by("tikhvin").photos.some(p => /view-from-belltower/.test(p.src)), "вид с колокольни — не на точке трапезной");
+});
+
+test("Симонов, Климент и Ордынка: открытия не включают звук, пропуск не меняет счёт", () => {
+  for (const prefix of ["", "klimenta/", "ordynka/"]) {
+    const source = read(prefix + "js/app.js");
+    const page = read(prefix + "index.html");
+    assert.match(page, /id="walk-result"[^>]+\bhidden\b/);
+    const start = source.slice(source.indexOf('$("#btn-start").addEventListener'), source.indexOf('$("#nav-route").addEventListener'));
+    assert.match(start, /openPoint\(state\.data\.points\[i\]\.id, false\)/);
+    assert.doesNotMatch(start, /enableGps\(\)|askGps:\s*true/);
+    const next = source.slice(source.indexOf('$("#nav-next").addEventListener'), source.indexOf('$("#btn-done").addEventListener'));
+    assert.match(next, /state\.navPref = next\.id/);
+    assert.doesNotMatch(next, /state\.visited[^\n]*[=][^=]|markVisited|saveVisited|lsDel/);
+    assert.equal((source.match(/setInterval\(\(\) => \{ if \(state\.currentId\) updateApproach\(\); \}/g) || []).length, 1);
+  }
+  assert.match(app, /if \(opts\.askGps === true\) enableGps\(\)/);
 });

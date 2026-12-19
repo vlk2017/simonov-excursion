@@ -17,6 +17,14 @@
   <link rel="stylesheet" href="css/route-brand.v1.css" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="data:," />
+  <style>
+    #screen-point .point-intro{max-width:900px;margin-inline:auto;padding:clamp(.85rem,3vw,1.8rem) clamp(1rem,4vw,2.6rem) 0;color:var(--tour-ink,#292622)}
+    #screen-point .point-intro h2{margin:0;color:var(--tour-burgundy,#813e34);font:650 clamp(1.8rem,6vw,3rem)/1.08 var(--tour-title,Georgia,serif);overflow-wrap:anywhere}
+    #screen-point .point-intro p{margin:.4rem 0 0;font:500 .92rem/1.45 var(--tour-body,system-ui,sans-serif)}
+    #screen-point .point-intro p:empty{display:none}
+    #screen-point #pt-nav-top{margin-block-end:1rem}
+    #screen-tour .walk-result{padding:.75rem;background:#fffdf6;color:var(--tour-ink,#292622);border-inline-start:3px solid var(--tour-burgundy,#813e34);scroll-margin-top:1rem}
+  </style>
 </head>
 <body>
   <div class="app">
@@ -92,6 +100,7 @@
       </section>
       <div class="list">
         <h3 id="stops-title" tabindex="-1">Остановки маршрута</h3>
+        <p id="walk-result" class="walk-result" tabindex="-1" hidden></p>
         <div id="list"></div>
         <p class="hint">Выберите одну из семи остановок. Геолокация не нужна для прослушивания. Если включить её на карте, телефон сможет подсказать, когда вы рядом.</p>
         <label class="switch"><input type="checkbox" id="opt-arrive" checked /> Подсказывать у точек</label>
@@ -107,10 +116,24 @@
 
     <section class="screen" id="screen-point">
       <header class="topbar">
-        <button class="btn-ghost" id="btn-back-point" style="min-height:40px;padding:0 12px">Назад</button>
+        <button class="btn-ghost" id="btn-back-point" style="min-height:44px;padding:0 12px">К остановкам</button>
         <h2 id="point-num-label">Точка</h2>
       </header>
       <div class="point">
+        <div class="point-intro">
+          <h2 id="point-title" tabindex="-1"></h2><p id="point-dir"></p>
+        </div>
+        <div class="audio-box audio-top" id="audio-box">
+          <div class="approach neutral" id="approach" role="status" aria-live="polite">
+            <span class="approach-arrow hidden" id="approach-arrow" aria-hidden="true">↑</span>
+            <div class="approach-copy"><b id="approach-title">Включайте рассказ, когда будете готовы</b><small id="approach-sub"></small></div>
+            <button type="button" class="approach-path hidden" id="btn-approach-path">Показать путь</button>
+          </div>
+          <button class="btn-primary audio-start" id="btn-play" type="button">Начать рассказ</button>
+          <p class="hint tts-note hidden" id="tts-note" role="note"><b>Голос Филипп.</b> Рассказ озвучен в Yandex SpeechKit.</p>
+          <audio id="player" controls controlslist="noplaybackrate nodownload" preload="metadata" playsinline></audio>
+        </div>
+        <div class="pt-nav" id="pt-nav-top" aria-label="Переход между точками"><button type="button" class="js-prev pt-prev"><b>← Предыдущая</b><small></small></button><button type="button" class="js-next pt-next"><b>Следующая точка →</b><small></small></button></div>
         <div class="overlay-bar" id="overlay-bar">
           <div class="overlay-kicker">ИСТОРИЧЕСКАЯ НАКЛАДКА</div>
           <div class="overlay-actions">
@@ -152,24 +175,13 @@
           <div class="cam-curtain hidden" id="cam-curtain" role="slider" aria-label="Шторка: слева раньше, справа сейчас" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"><i class="cam-curtain-line"></i><span class="cam-curtain-grip">‹ ›</span></div>
           <div class="slider-wrap hidden" id="cam-slider"><label><span>Тогда</span><span id="opacity-val">55%</span><span>Камера</span></label><input id="opacity" type="range" min="0" max="1" step="0.01" value="0.55" /></div>
         </div>
-        <div class="audio-box audio-top" id="audio-box">
-          <div class="approach neutral" id="approach" role="status" aria-live="polite">
-            <span class="approach-arrow hidden" id="approach-arrow" aria-hidden="true">↑</span>
-            <div class="approach-copy"><b id="approach-title">Подойдите к точке и начните рассказ</b><small id="approach-sub"></small></div>
-            <button type="button" class="approach-path hidden" id="btn-approach-path">Показать путь</button>
-          </div>
-          <button class="btn-primary audio-start" id="btn-play" type="button">Начать рассказ</button>
-          <p class="hint tts-note hidden" id="tts-note" role="note"><b>Голос Филипп.</b> Рассказ озвучен в Yandex SpeechKit.</p>
-          <audio id="player" controls controlslist="noplaybackrate nodownload" preload="metadata" playsinline></audio>
-        </div>
-        <div class="pt-nav" id="pt-nav-top" aria-label="Переход между точками"><button type="button" class="js-prev pt-prev"><b>← Предыдущая</b><small></small></button><button type="button" class="js-next pt-next"><b>Следующая точка →</b><small></small></button></div>
         <p class="photo-caption" id="photo-caption"></p>
         <div class="stand" id="stand">
           <div class="stand-arrow" id="stand-arrow" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="30" fill="none" stroke="#6b5a45" stroke-width="2"/><text x="32" y="12" text-anchor="middle" font-size="9" fill="#b5a68c">С</text><g id="stand-needle"><path d="M32 10 L40 36 L32 31 L24 36 Z" fill="#d4b06a"/></g></svg></div>
           <div class="stand-text"><b>Где стоял фотограф</b><p id="stand-text"></p><p class="stand-live" id="stand-live"></p><p class="stand-links" id="stand-links"></p></div>
         </div>
         <div class="point-body">
-          <p class="cover-kicker" id="point-dir"></p><h2 id="point-title"></h2><p class="short" id="point-short"></p>
+          <p class="short" id="point-short"></p>
           <section class="look-card" id="look-card" aria-label="Осмотритесь на месте">
             <div class="look-kicker">ОСМОТРИТЕСЬ НА МЕСТЕ</div>
             <div class="look-step"><span>01</span><div><b>Где остановиться</b><p id="scene-where"></p></div></div>
