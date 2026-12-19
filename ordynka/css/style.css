@@ -752,3 +752,7 @@ body.rp-lock #toast { bottom:auto; top:calc(max(10px, env(safe-area-inset-top)) 
 .cmp-tag-l { left:12px; } .cmp-tag-r { right:12px; }
 .cmp-tag-warn { text-transform:none; letter-spacing:0; background:rgba(120,40,30,.82); }
 @media (min-width: 700px) { .cmp-handle b { top:50%; } }
+
+#film-player iframe{display:block;width:100%;aspect-ratio:16/9;min-height:180px;border:0;border-radius:.375rem;background:#1f201e}
+.film-player-actions button{min-height:44px;font:inherit;cursor:pointer}
+#film-status:empty,#film-player:empty,.film-player-actions:not(:has(button:not(.hidden))){display:none}
