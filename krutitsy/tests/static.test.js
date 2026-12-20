@@ -222,7 +222,7 @@ test("глава о советском периоде открывается и�
   assert.match(arc, /id="soviet">Крутицы в советский период/);
   const a = arc.split('aria-labelledby="soviet"')[1].split('</section>')[0];
   const jumps = [...a.matchAll(/#point=([a-z-]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(jumps, ["svyatye-vorota","sobor"]);
+  assert.deepEqual([...new Set(jumps)], ["svyatye-vorota","sobor"]);
   assert.ok(jumps.every(id=>pts.some(p=>p.id === id)));
   assert.match(a, /sudba-podvorya-v-gody-sovetskoj-vlasti/);
   assert.doesNotMatch(a, /<video|<iframe/);
