@@ -121,6 +121,29 @@ def render(doc):
                 f'<p>{count} {end}. {escape(row["description"])}</p>'
                 f'<ul class="links">{"".join(links)}</ul>{visit_information(row)}</section>'
             )
+        elif stage == "audio_review":
+            base, start = row["route"], row["first_stop"]
+            if not base.endswith("/") or not SLUG.fullmatch(start):
+                raise ValueError(f"Invalid path to the first audio stop: {slug}")
+            index = json.loads((ROOT / base / "data/points.json").read_text(encoding="utf-8"))
+            points, minutes = index["points"], row["audio_minutes"]
+            if (not points or points[0]["id"] != start or row["stops"] != len(points)
+                    or not all(point.get("audioLocal") or point.get("audio") for point in points)
+                    or type(minutes) is not int or not 1 <= minutes <= 240):
+                raise ValueError(f"Audio catalogue metadata differs from route: {slug}")
+            route = escape("../" + base, quote=True)
+            note = escape(row.get("audio_note", ""))
+            note = f" {note}" if note else ""
+            live.append(
+                f'<section class="feature" aria-labelledby="{slug}">'
+                '<p class="eyebrow">АУДИОПРОГУЛКА · ПРЕЖНЯЯ ЗАПИСЬ</p>'
+                f'<h2 id="{slug}">{title}</h2><p class="muted">{escape(row["address"])}</p>'
+                f'<p>{escape(row["description"])}</p>'
+                f'<p class="route-facts">{len(points)} остановок <span>·</span> около {minutes} мин аудио</p>'
+                f'<ul class="links"><li><a class="primary" href="{route}#point={start}">К первой записи</a></li>'
+                f'<li><a href="{route}">Открыть весь маршрут</a></li></ul>'
+                f'<p class="muted">Доступна прежняя озвучка. Новая ещё не опубликована.{note}</p></section>'
+            )
         elif stage == "text":
             count = row.get("stops")
             if type(count) is not int or count < 1:

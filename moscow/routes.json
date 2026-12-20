@@ -34,28 +34,38 @@
     },
     {
       "slug": "klimenta",
-      "stage": "review",
+      "stage": "audio_review",
       "title": "Храм Климента в Замоскворечье",
       "route": "klimenta/",
       "address": "Пятницкая улица, 26, стр. 1 · Москва",
       "stops": 7,
-      "remaining": "Семь остановок и аудио. Ещё проверяем маршрут на месте и ищем кинохронику."
+      "audio_minutes": 18,
+      "first_stop": "ostrozhek",
+      "description": "Улица Пятницкая, история Климентовского острожка, барочный фасад и колокольня.",
+      "audio_note": "Можно сохранить рассказы заранее."
     },
     {
       "slug": "simonov",
-      "stage": "review",
+      "stage": "audio_review",
       "title": "Симонов монастырь",
       "route": "./",
       "address": "Восточная улица, 4 · Москва",
-      "remaining": "Восемь остановок. Маршрут и архив ещё проверяются."
+      "stops": 8,
+      "audio_minutes": 20,
+      "first_stop": "osnovanie",
+      "description": "От основания обители до уцелевших башен, Успенского собора и событий 1930 года."
     },
     {
       "slug": "ordynka",
-      "stage": "review",
+      "stage": "audio_review",
       "title": "Храм иконы «Всех скорбящих Радость» на Ордынке",
       "route": "ordynka/",
       "address": "Большая Ордынка, 20 · Москва",
-      "remaining": "Восемь остановок и кино в главе о XX веке. Для аудио нужен интернет."
+      "stops": 8,
+      "audio_minutes": 16,
+      "first_stop": "vorota",
+      "description": "От ворот и ротонды до истории иконы и главы с кинохроникой XX века.",
+      "audio_note": "Для аудио нужен интернет."
     },
     {
       "slug": "novospassky",
