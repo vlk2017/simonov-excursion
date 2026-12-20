@@ -561,7 +561,8 @@ const narr = { sources: [], idx: 0, wantPlay: false, timer: null, failed: false 
 function narrationSources(p) {
   const ext = p.audio && /^https?:/.test(p.audio) ? p.audio : null;
   const loc = p.audioLocal || (p.audio && !ext ? p.audio : null);
-  const list = navigator.onLine === false ? [loc, ext] : [ext, loc];
+  // Start with the copy on this site; the external recording is a fallback only.
+  const list = [loc, ext];
   return list.filter(Boolean).filter((u, i, a) => a.indexOf(u) === i);
 }
 function loadNarration(p) {
