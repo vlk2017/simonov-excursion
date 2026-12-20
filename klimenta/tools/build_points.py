@@ -47,6 +47,7 @@ W_PER = SRC("Википедия — Климентовский переулок"
 W_KLIM = SRC("Википедия — Климент Римский", "https://ru.wikipedia.org/wiki/Климент_Римский")
 SOB = SRC("Соборы.ру — Церковь Климента, папы Римского (статьи и описание)", "https://sobory.ru/article/?object=02177")
 K_HIST = SRC("Сайт храма — история храма", "https://klement.ru/about-the-temple/the-history-of-the-church-in-the-name-of-the-priestmartyr-clement-pope-of-rome/")
+SOV_PHOTO = SRC("Алексей Быстров: храм Климента со стороны Климентовского переулка, 1983–1989 (карточка фото)", "https://russiainphoto.ru/photos/278984/")
 K_SOV = SRC("Сайт храма — советский период", "https://klement.ru/about-the-temple/the-soviet-period-of-history-of-the-temple/")
 K_SVYAT = SRC("Сайт храма — святыни храма", "https://klement.ru/about-the-temple/166/")
 K_MAIN = SRC("Сайт храма (режим работы)", "https://klement.ru/")
@@ -182,7 +183,7 @@ points = [
    "notice": "Из-за стеллажей библиотеки под тяжестью книг грозил обрушиться иконостас, но он уцелел.",
    "then": "Старого снимка этого вида со свободной лицензией мы не нашли. Первый кадр — современное фото.",
    "confidence": "Даты закрытия расходятся: сайт храма пишет о попытке закрыть его в 1929 году, Википедия — о закрытии в 1934–1935 годах; летом 1934 года в приделах уже ставили стеллажи (Соборы.ру). Мы рассказываем только то, что подтверждается несколькими источниками.",
-   "sources": [K_SOV, SOB, W_HRAM, K_HIST]},
+   "sources": [K_SOV, SOB, W_HRAM, K_HIST, SOV_PHOTO]},
   "heroNow": hero("now/church-2013b.jpg", "Храм, общий вид", NO_OLD + " Ниже — современные виды храма.", F(50, 50, 1))},
 ]
 
