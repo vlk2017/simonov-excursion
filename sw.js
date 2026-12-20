@@ -76,5 +76,17 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(req, { cache: "no-cache" }).then(r => {
     if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return r;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("index.html"))));
+  }).catch(async error => {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    const scope = new URL(self.registration.scope);
+    const start = new URL("index.html", scope);
+    // The Simonov homepage is a fallback only for Simonov's own navigation.
+    if (req.mode === "navigate" && (url.pathname === scope.pathname || url.pathname === start.pathname)) {
+      const home = await c.match(start.href);
+      if (home) return home;
+    }
+    throw error;
+  }));
 });
