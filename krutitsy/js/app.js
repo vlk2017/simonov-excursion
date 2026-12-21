@@ -68,12 +68,22 @@ const RESUME_KEY = "krutitsy-resume-v1";
 const RESUME_INTERVAL = 5;
 let checkpoint = null;
 
+function isVersionedAudio(point) {
+  return typeof point?.audioEdition === "string" && point.audioEdition.length > 0;
+}
+
 function readCheckpoint(raw, points, visited) {
   try {
     const saved = JSON.parse(raw);
     if (!saved || typeof saved.id !== "string" || visited[saved.id] ||
-        !points.some(p => p.id === saved.id) || !Number.isFinite(saved.seconds) || saved.seconds < 0) return null;
-    return { id: saved.id, seconds: Math.floor(saved.seconds) };
+        !Number.isFinite(saved.seconds) || saved.seconds < 0) return null;
+    const point = points.find(p => p.id === saved.id);
+    if (!point) return null;
+    const seconds = Math.floor(saved.seconds);
+    if (isVersionedAudio(point)) {
+      return { id: saved.id, edition: point.audioEdition, seconds: saved.edition === point.audioEdition ? seconds : 0 };
+    }
+    return { id: saved.id, seconds: saved.edition ? 0 : seconds };
   } catch { return null; }
 }
 
@@ -101,7 +111,9 @@ function updateResumeButton() {
 function rememberPosition(id, seconds) {
   if (!id || state.visited[id] || !Number.isFinite(seconds) || seconds < 0) return;
   const next = { id, seconds: Math.floor(seconds) };
-  if (checkpoint && checkpoint.id === id && checkpoint.seconds === next.seconds) return;
+  const point = state.data.points.find(p => p.id === id);
+  if (isVersionedAudio(point)) next.edition = point.audioEdition;
+  if (checkpoint && checkpoint.id === id && checkpoint.edition === next.edition && checkpoint.seconds === next.seconds) return;
   const moved = !checkpoint || checkpoint.id !== id;
   checkpoint = next;
   lsSet(RESUME_KEY, JSON.stringify(checkpoint));
@@ -112,6 +124,7 @@ function savePlayback(force = false) {
   const audio = $("#player");
   if (narr.tts || narr.seekTo || !state.currentId || state.visited[state.currentId] ||
       audio.readyState < 1 || audio.ended || audio.seeking || !audio.getAttribute("src")) return;
+  if (narr.versioned && audio.getAttribute("src") !== narr.sources[0]) return;
   const seconds = capPosition(audio.currentTime, audio.duration);
   if (force || (checkpoint?.id === state.currentId ? Math.abs(checkpoint.seconds - seconds) : seconds) >= RESUME_INTERVAL) {
     rememberPosition(state.currentId, seconds);
@@ -704,6 +717,14 @@ function pl() { return narr.tts ? ttsp : $("#player"); }
 
 /* Порядок источников: без сети сначала локальный (если он скачан в кэш), иначе сначала внешний. */
 function narrationSources(p) {
+  if (isVersionedAudio(p)) {
+    // A replacement may never switch back to a different recording or to browser speech.
+    const { audioEdition: edition, id, audioLocal, script } = p;
+    const slug = /^[a-z0-9][a-z0-9-]*$/;
+    return slug.test(edition) && slug.test(id) &&
+      audioLocal === `audio/${edition}/${id}.mp3` &&
+      script === `scripts/${edition}-${id}.txt` ? [audioLocal] : [];
+  }
   const ext = p.audio && /^https?:/.test(p.audio) ? p.audio : null;
   const loc = p.audioLocal || (p.audio && !ext ? p.audio : null);
   const list = [loc, ext];   // свой файл с сайта надёжнее на iPhone; HeyGen — запасной
@@ -716,7 +737,8 @@ function loadNarration(p, seconds = 0) {
   narr.idx = 0;
   narr.wantPlay = false;
   narr.failed = false;
-  narr.tts = !narr.sources.length;
+  narr.versioned = isVersionedAudio(p);
+  narr.tts = !narr.versioned && !narr.sources.length;
   narr.seekTo = narr.tts ? 0 : seconds;
   $("#tts-note").classList.toggle("hidden", !narr.tts);
   audio.classList.toggle("hidden", narr.tts);
@@ -725,6 +747,11 @@ function loadNarration(p, seconds = 0) {
     audio.removeAttribute("src");
     audio.load();
     ttsp.load(fetch(p.ttsScript || p.script).then(r => r.ok ? r.text() : ""));
+    return;
+  }
+  if (!narr.sources.length) {
+    audio.removeAttribute("src");
+    audio.load();
     return;
   }
   audio.src = narr.sources[0];
@@ -752,28 +779,49 @@ function switchNarrationSource(reason) {
 /* Если за AUDIO_START_TIMEOUT_MS звук не пошёл (зависшая внешняя ссылка), берём запасной файл. */
 function armStartWatchdog() {
   clearTimeout(narr.timer);
-  if (!narr.wantPlay || narr.idx + 1 >= narr.sources.length) return;
+  if (!narr.wantPlay || (!narr.versioned && narr.idx + 1 >= narr.sources.length)) return;
   const a = $("#player");
   const at = a.currentTime;
   narr.timer = setTimeout(() => {
-    if (narr.wantPlay && Math.abs(a.currentTime - at) < .1) switchNarrationSource("нет звука за " + AUDIO_START_TIMEOUT_MS + " мс");
+    if (!narr.wantPlay || Math.abs(a.currentTime - at) >= .1) return;
+    if (narr.versioned) failVersionedNarration();
+    else switchNarrationSource("нет звука за " + AUDIO_START_TIMEOUT_MS + " мс");
   }, AUDIO_START_TIMEOUT_MS);
 }
+function failVersionedNarration() {
+  clearTimeout(narr.timer);
+  narr.wantPlay = false;
+  narr.failed = true;
+  $("#player").pause();
+  $("#btn-play").textContent = "Повторить попытку";
+  toast("Запись не загрузилась. Попробуйте снова или откройте «Текст рассказа».");
+}
+
 function startNarration() {
   if (narr.tts) { narr.wantPlay = true; ttsp.play(); return; }
   const audio = $("#player");
+  if (narr.versioned) {
+    if (!narr.sources.length) { failVersionedNarration(); return; }
+    if (narr.failed) loadNarration(currentPoint());
+  }
   narr.wantPlay = true;
   audio.playbackRate = state.rate;
+  const src = audio.getAttribute("src");
   const pr = audio.play();
   armStartWatchdog();
   if (pr && pr.catch) pr.catch(err => {
+    if (audio.getAttribute("src") !== src) return;
     if (err && err.name === "NotAllowedError") { narr.wantPlay = false; toast("Нажмите «Начать рассказ», чтобы включить звук."); }
-    else if (err && err.name !== "AbortError") { if (!switchNarrationSource("play(): " + err.name)) toast("Рассказ не загрузился. Проверьте интернет."); }
+    else if (err && err.name !== "AbortError") {
+      if (narr.versioned) failVersionedNarration();
+      else if (!switchNarrationSource("play(): " + err.name)) toast("Рассказ не загрузился. Проверьте интернет.");
+    }
   });
 }
 function onNarrationError() {
   const audio = $("#player");
   if (!audio.getAttribute("src")) return;
+  if (narr.versioned) { failVersionedNarration(); return; }
   if (switchNarrationSource("ошибка загрузки")) return;
   narr.failed = true; narr.wantPlay = false;
   toast("Рассказ не загрузился. Проверьте интернет или скачайте рассказы для офлайна.");
@@ -1756,7 +1804,7 @@ const OFFLINE_CACHE = "krutitsy-v2";
 let offlineDownloadInProgress = false;
 
 function audioFiles() {
-  return [...new Set(state.data.points.map(p => p.audioLocal || p.audio).filter(a => a && !/^https?:/.test(a)))];
+  return [...new Set(state.data.points.flatMap(narrationSources).filter(a => !/^https?:/.test(a)))];
 }
 function routeAssets() {
   const files = new Set(["data/points.json"]);
@@ -2007,7 +2055,7 @@ async function main() {
   const playBtn = $("#btn-play");
   const setPlayLabel = () => {
     const player = pl();
-    playBtn.textContent = !player.paused && !player.ended ? "Пауза" : (player.ended ? "Повторить рассказ" : (player.currentTime > 1 ? "Продолжить" : "Начать рассказ"));
+    playBtn.textContent = narr.versioned && narr.failed ? "Повторить попытку" : !player.paused && !player.ended ? "Пауза" : (player.ended ? "Повторить рассказ" : (player.currentTime > 1 ? "Продолжить" : "Начать рассказ"));
     playBtn.classList.toggle("playing", !player.paused && !player.ended);
   };
   playBtn.addEventListener("click", () => {

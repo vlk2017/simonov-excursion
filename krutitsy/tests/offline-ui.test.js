@@ -4,10 +4,15 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8")
+const app = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+const declarations = [
+  app.slice(app.indexOf("function isVersionedAudio("), app.indexOf("function readCheckpoint(")),
+  app.slice(app.indexOf("function narrationSources("), app.indexOf("function loadNarration("))
+].join("\n");
+const src = app
   .split("/* Сохранение полноценного пакета")[1]
   .split("/* offline: service worker")[0];
-const code = "/* Сохранение полноценного пакета"+src;
+const code = declarations + "\n/* Сохранение полноценного пакета"+src;
 
 const tracks=Array.from({length:8},(_,i)=>`audio/${i}.mp3`);
 function ui({files=tracks, cached=[], mode="download"}={}) {
@@ -108,4 +113,24 @@ test("удалённый текст или снимок снимает стат�
     assert.equal(await d.run("updateOfflineAudioStatus()"),false);
     assert.equal(d.coverButton.disabled,false);
   }
+});
+
+test("a new recording invalidates the old bundle while keeping unchanged tracks", async () => {
+  const d = ui();
+  await d.run("downloadAudioOffline()");
+  assert.equal(await d.run("updateOfflineAudioStatus()"), true);
+  d.run(`Object.assign(state.data.points[0], {
+    id: "gate", audioEdition: "voice-v2",
+    audioLocal: "audio/voice-v2/gate.mp3", script: "scripts/voice-v2-gate.txt",
+    audio: "https://old.example/old.mp3"
+  })`);
+  assert.equal(await d.run("updateOfflineAudioStatus()"), false);
+  assert.match(d.el.textContent, /7 из 8/);
+  assert.equal(d.btn.disabled, false);
+  await d.run("downloadAudioOffline()");
+  assert.equal(await d.run("updateOfflineAudioStatus()"), true);
+  for (const file of ["audio/voice-v2/gate.mp3", "scripts/voice-v2-gate.txt", ...tracks.slice(1)]) {
+    assert.equal(d.local.has(file), true, file);
+  }
+  assert.equal(d.local.has("https://old.example/old.mp3"), false);
 });

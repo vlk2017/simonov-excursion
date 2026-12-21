@@ -21,7 +21,7 @@ function app() {
   const run = script => vm.runInContext(script, scope);
   run(source);
   run('state.data = { points:[{id:"gate",num:1,title:"Вход"},{id:"tower",num:2,title:"Теремок"}] };');
-  return { run, audio, storage };
+  return { run, audio, storage, elements };
 }
 
 test("возобновление принимает только известную и ещё не пройденную остановку", () => {
@@ -108,4 +108,76 @@ test("финал оставляет под списком правдивый и�
     JSON.stringify([state.currentId, $("#walk-result").hidden, $("#walk-result").focused, $("#walk-result").textContent]);
   `);
   assert.equal(actual, '[null,false,true,"Пройдено 1 из 2. К непройденным остановкам можно вернуться из списка."]');
+});
+
+test("при смене записи сохраняется остановка, но не чужая секунда", () => {
+  const { run, storage } = app();
+  run('state.data.points[1].audioEdition = "voice-r2";');
+  const restore = candidate => JSON.parse(run("JSON.stringify(readCheckpoint(" + JSON.stringify(candidate) + ", state.data.points, state.visited))"));
+  assert.deepEqual(restore('{"id":"tower","seconds":18}'), {id:"tower",edition:"voice-r2",seconds:0});
+  assert.deepEqual(restore('{"id":"tower","edition":"voice-r1","seconds":18}'), {id:"tower",edition:"voice-r2",seconds:0});
+  assert.deepEqual(restore('{"id":"tower","edition":"voice-r2","seconds":18}'), {id:"tower",edition:"voice-r2",seconds:18});
+  run('rememberPosition("tower", 9);');
+  assert.deepEqual(JSON.parse(storage.get("krutitsy-resume-v1")), {id:"tower",edition:"voice-r2",seconds:9});
+});
+
+test("новая дорожка требует версионные MP3 и текст; старый HeyGen не кандидат", () => {
+  const { run } = app();
+  run(`
+    Object.assign(state.data.points[1], { audioEdition:"voice-r2", audioLocal:"audio/voice-r2/tower.mp3",
+      script:"scripts/voice-r2-tower.txt", audio:"https://example.test/old-heygen.mp3" });
+  `);
+  assert.equal(run("JSON.stringify(narrationSources(state.data.points[1]))"), '["audio/voice-r2/tower.mp3"]');
+  assert.equal(run("JSON.stringify(audioFiles())"), '["audio/voice-r2/tower.mp3"]');
+  run('state.data.points[1].script = "scripts/tower.txt";');
+  assert.equal(run("JSON.stringify(narrationSources(state.data.points[1]))"), "[]");
+  assert.equal(run("JSON.stringify(audioFiles())"), "[]");
+  run('delete state.data.points[1].audioEdition; state.data.points[1].audioLocal = "audio/legacy.mp3";');
+  assert.equal(run("JSON.stringify(narrationSources(state.data.points[1]))"), '["audio/legacy.mp3","https://example.test/old-heygen.mp3"]');
+});
+
+test("при ошибке новой дорожки повтор загружает именно её, а не старый голос", async () => {
+  const { run, audio, elements } = app();
+  let src = "", tries = [];
+  audio.paused = true;
+  audio.classList = { toggle() {} };
+  Object.defineProperty(audio, "src", { get: () => src, set: v => { src = v; } });
+  audio.getAttribute = () => src;
+  audio.load = () => {};
+  audio.pause = () => { audio.paused = true; };
+  audio.removeAttribute = () => { src = ""; };
+  audio.play = () => { tries.push(src); return Promise.reject({name:"NotSupportedError"}); };
+  run(`
+    toast = () => {};
+    state.currentId = "tower";
+    Object.assign(state.data.points[1], { audioEdition:"voice-r2", audioLocal:"audio/voice-r2/tower.mp3",
+      script:"scripts/voice-r2-tower.txt", audio:"https://example.test/old-heygen.mp3" });
+    loadNarration(state.data.points[1]);
+    onNarrationError();
+  `);
+  assert.equal(elements.get("#btn-play").textContent, "Повторить попытку");
+  assert.equal(audio.src, "audio/voice-r2/tower.mp3");
+  run("startNarration();");
+  await Promise.resolve();
+  assert.equal(run("narr.failed"), true);
+  assert.deepEqual(tries, ["audio/voice-r2/tower.mp3"]);
+  assert.equal(audio.src, "audio/voice-r2/tower.mp3");
+});
+
+test("зависшая новая запись сообщает об ошибке, не загружая другой голос", () => {
+  const { run, audio, elements } = app();
+  audio.pause = () => { audio.paused = true; };
+  run(`
+    toast = () => {};
+    let watchdog;
+    setTimeout = cb => { watchdog = cb; return 42; };
+    narr.versioned = true;
+    narr.sources = ["audio/voice-r2/tower.mp3"];
+    narr.wantPlay = true;
+    armStartWatchdog();
+    watchdog();
+  `);
+  assert.equal(run("narr.failed"), true);
+  assert.equal(run("narr.idx"), 0);
+  assert.equal(elements.get("#btn-play").textContent, "Повторить попытку");
 });
